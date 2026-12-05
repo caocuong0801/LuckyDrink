@@ -1,0 +1,12 @@
+[package]
+name = "luckydrink-server"
+version = "0.1.0"
+edition = "2021"
+autobins = false
+
+[lib]
+name = "luckydrink_server"
+path = "src/lib.rs"
+
+[dependencies]
+

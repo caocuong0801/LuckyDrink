@@ -1,0 +1,82 @@
+use luckydrink_server::room::{Phase, Room, RoomError};
+
+fn room_with_three_players() -> (Room, String, String, String) {
+    let mut room = Room::new("ABC123", "An");
+    let an = room.snapshot().host_id;
+    let binh = room.add_player("Binh").unwrap();
+    let chi = room.add_player("Chi").unwrap();
+    (room, an, binh, chi)
+}
+
+#[test]
+fn only_host_can_start_with_at_least_two_players() {
+    let mut room = Room::new("ABC123", "An");
+    let an = room.snapshot().host_id;
+    let binh = room.add_player("Binh").unwrap();
+
+    assert_eq!(room.start(&binh), Err(RoomError::NotHost));
+    room.start(&an).unwrap();
+
+    let state = room.snapshot();
+    assert_eq!(state.phase, Phase::WaitingForSpin);
+    assert_eq!(state.current_player_id.as_deref(), Some(an.as_str()));
+}
+
+#[test]
+fn non_current_player_cannot_spin_and_current_player_opens_authoritative_result() {
+    let (mut room, an, binh, _) = room_with_three_players();
+    room.start(&an).unwrap();
+
+    assert_eq!(room.spin(&binh, 4), Err(RoomError::NotCurrentPlayer));
+    room.spin(&an, 4).unwrap();
+
+    let state = room.snapshot();
+    assert_eq!(state.phase, Phase::ResultOpen);
+    assert_eq!(state.result.unwrap().segment_id, "embarrassing_story");
+}
+
+#[test]
+fn only_spinner_can_dismiss_and_advance_turn() {
+    let (mut room, an, binh, _) = room_with_three_players();
+    room.start(&an).unwrap();
+    room.spin(&an, 0).unwrap();
+
+    assert_eq!(room.dismiss_result(&binh), Err(RoomError::NotSpinner));
+    room.dismiss_result(&an).unwrap();
+
+    let state = room.snapshot();
+    assert_eq!(state.phase, Phase::WaitingForSpin);
+    assert_eq!(state.current_player_id.as_deref(), Some(binh.as_str()));
+    assert!(state.result.is_none());
+}
+
+#[test]
+fn reconnect_keeps_slot_while_current_player_is_within_grace_period() {
+    let (mut room, an, binh, chi) = room_with_three_players();
+    room.start(&an).unwrap();
+    room.disconnect(&an).unwrap();
+    room.reconnect(&an).unwrap();
+
+    let state = room.snapshot();
+    assert_eq!(state.current_player_id.as_deref(), Some(an.as_str()));
+    assert_eq!(state.players[0].id, an);
+    assert_eq!(state.players[1].id, binh);
+    assert_eq!(state.players[2].id, chi);
+    assert!(state.players[0].connected);
+}
+
+#[test]
+fn expired_current_player_is_skipped_but_disconnect_during_result_advances_immediately() {
+    let (mut room, an, binh, chi) = room_with_three_players();
+    room.start(&an).unwrap();
+    room.disconnect(&an).unwrap();
+    room.expire_current_player(&an).unwrap();
+    assert_eq!(room.snapshot().current_player_id.as_deref(), Some(binh.as_str()));
+
+    room.spin(&binh, 1).unwrap();
+    room.disconnect(&binh).unwrap();
+    let state = room.snapshot();
+    assert_eq!(state.phase, Phase::WaitingForSpin);
+    assert_eq!(state.current_player_id.as_deref(), Some(chi.as_str()));
+    assert!(state.result.is_none());
+}
