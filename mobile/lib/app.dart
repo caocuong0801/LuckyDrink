@@ -1,0 +1,159 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'net/protocol.dart';
+import 'net/room_client.dart';
+import 'state/app_controller.dart';
+import 'ui/game_screen.dart';
+import 'ui/home_screen.dart';
+import 'ui/lobby_screen.dart';
+import 'ui/theme.dart';
+
+class LuckyDrinkApp extends StatelessWidget {
+  const LuckyDrinkApp({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'LuckyDrink',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      home: AppRoot(controller: controller),
+    );
+  }
+}
+
+class AppRoot extends StatefulWidget {
+  const AppRoot({super.key, required this.controller});
+  final AppController controller;
+
+  @override
+  State<AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
+  int _shownNotice = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.controller.addListener(_showNotice);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_showNotice);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) widget.controller.onAppResumed();
+  }
+
+  void _showNotice() {
+    final notice = widget.controller.notice;
+    if (notice == null || notice.id == _shownNotice || !mounted) return;
+    _shownNotice = notice.id;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(notice.message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final state = widget.controller.state;
+        final room = state.room;
+        final Widget screen;
+        if (room == null) {
+          screen = state.session != null
+              ? const _ConnectingScreen()
+              : HomeScreen(controller: widget.controller);
+        } else if (room.phase == Phase.lobby) {
+          screen = LobbyScreen(controller: widget.controller);
+        } else {
+          screen = GameScreen(controller: widget.controller);
+        }
+        final reconnecting =
+            room != null &&
+            state.status != ConnectionStatus.connected &&
+            state.session != null;
+        return Stack(
+          children: [
+            Positioned.fill(child: screen),
+            if (reconnecting)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _ReconnectBanner(),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ReconnectBanner extends StatelessWidget {
+  const _ReconnectBanner();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    key: const ValueKey('reconnect_banner'),
+    color: Palette.coral,
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: const [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Palette.navy,
+              ),
+            ),
+            SizedBox(width: 10),
+            Text(
+              'Mất kết nối — đang kết nối lại…',
+              style: TextStyle(
+                color: Palette.navy,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ConnectingScreen extends StatelessWidget {
+  const _ConnectingScreen();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text(
+            'Đang kết nối lại phòng…',
+            style: TextStyle(color: Palette.muted, fontSize: 16),
+          ),
+        ],
+      ),
+    ),
+  );
+}
