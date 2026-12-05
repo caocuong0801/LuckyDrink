@@ -244,7 +244,7 @@ class _GameScreenState extends State<GameScreen>
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                      child: _SpinButton(
+                      child: SpinButton(
                         enabled: canSpin,
                         onPressed: () => _onSpinPressed(room),
                       ),
@@ -295,7 +295,12 @@ class _Header extends StatelessWidget {
         children: [
           RoomCodeChip(code: room.code, fontSize: 18),
           const SizedBox(width: 12),
-          Expanded(child: PlayerStrip(room: room)),
+          Expanded(
+            child: PlayerStrip(
+              players: room.players,
+              currentPlayerId: room.currentPlayerId,
+            ),
+          ),
           IconButton(
             key: const ValueKey('leave_button'),
             tooltip: 'Rời phòng',
@@ -330,13 +335,25 @@ class _StatusBar extends StatelessWidget {
     } else {
       text = 'Lượt của $currentName';
     }
+    return StatusBox(text: text, highlight: isMe);
+  }
+}
+
+/// The rounded "whose turn / what to do" banner above the wheel.
+class StatusBox extends StatelessWidget {
+  const StatusBox({super.key, required this.text, required this.highlight});
+  final String text;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       key: const ValueKey('status_bar'),
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
-        color: isMe ? Palette.lime : Palette.surface,
+        color: highlight ? Palette.lime : Palette.surface,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
@@ -345,7 +362,7 @@ class _StatusBar extends StatelessWidget {
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w800,
-          color: isMe ? Palette.navy : Palette.text,
+          color: highlight ? Palette.navy : Palette.text,
         ),
       ),
     );
@@ -394,8 +411,8 @@ class _GraceBanner extends StatelessWidget {
   }
 }
 
-class _SpinButton extends StatelessWidget {
-  const _SpinButton({required this.enabled, required this.onPressed});
+class SpinButton extends StatelessWidget {
+  const SpinButton({super.key, required this.enabled, required this.onPressed});
   final bool enabled;
   final VoidCallback onPressed;
 
@@ -443,8 +460,13 @@ class _SpinButton extends StatelessWidget {
 /// Horizontal avatar row. With 8 players it does not fit on a phone, so it
 /// keeps the current player scrolled into view (centred when possible).
 class PlayerStrip extends StatefulWidget {
-  const PlayerStrip({super.key, required this.room});
-  final RoomState room;
+  const PlayerStrip({
+    super.key,
+    required this.players,
+    required this.currentPlayerId,
+  });
+  final List<Player> players;
+  final String? currentPlayerId;
 
   static const avatarSize = 36.0;
   static const gap = 6.0;
@@ -467,8 +489,8 @@ class _PlayerStripState extends State<PlayerStrip> {
   @override
   void didUpdateWidget(PlayerStrip old) {
     super.didUpdateWidget(old);
-    if (old.room.currentPlayerId != widget.room.currentPlayerId ||
-        old.room.players.length != widget.room.players.length) {
+    if (old.currentPlayerId != widget.currentPlayerId ||
+        old.players.length != widget.players.length) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
     }
   }
@@ -481,8 +503,8 @@ class _PlayerStripState extends State<PlayerStrip> {
 
   void _reveal({bool animate = true}) {
     if (!mounted || !_controller.hasClients) return;
-    final index = widget.room.players.indexWhere(
-      (p) => p.id == widget.room.currentPlayerId,
+    final index = widget.players.indexWhere(
+      (p) => p.id == widget.currentPlayerId,
     );
     if (index < 0) return;
     const slot = PlayerStrip.avatarSize + PlayerStrip.gap;
@@ -503,22 +525,22 @@ class _PlayerStripState extends State<PlayerStrip> {
 
   @override
   Widget build(BuildContext context) {
-    final room = widget.room;
+    final players = widget.players;
     return SizedBox(
       key: const ValueKey('player_strip'),
       height: 48,
       child: ListView.separated(
         controller: _controller,
         scrollDirection: Axis.horizontal,
-        itemCount: room.players.length,
+        itemCount: players.length,
         separatorBuilder: (_, _) => const SizedBox(width: PlayerStrip.gap),
         itemBuilder: (context, i) => Center(
           child: PlayerAvatar(
-            key: ValueKey('strip_avatar_${room.players[i].id}'),
-            player: room.players[i],
+            key: ValueKey('strip_avatar_${players[i].id}'),
+            player: players[i],
             slot: i,
             size: PlayerStrip.avatarSize,
-            highlight: room.players[i].id == room.currentPlayerId,
+            highlight: players[i].id == widget.currentPlayerId,
           ),
         ),
       ),

@@ -72,7 +72,7 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         final Widget screen;
         if (room == null) {
           screen = state.session != null
-              ? const _ConnectingScreen()
+              ? _ConnectingScreen(onCancel: widget.controller.leave)
               : HomeScreen(controller: widget.controller);
         } else if (room.phase == Phase.lobby) {
           screen = LobbyScreen(controller: widget.controller);
@@ -138,19 +138,28 @@ class _ReconnectBanner extends StatelessWidget {
 }
 
 class _ConnectingScreen extends StatelessWidget {
-  const _ConnectingScreen();
+  const _ConnectingScreen({required this.onCancel});
+  final VoidCallback onCancel;
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
     body: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 16),
-          Text(
+          const CircularProgressIndicator(),
+          const SizedBox(height: 16),
+          const Text(
             'Đang kết nối lại phòng…',
             style: TextStyle(color: Palette.muted, fontSize: 16),
+          ),
+          const SizedBox(height: 16),
+          // Escape hatch when there is no network: forget the old room and
+          // go Home, where "Chơi 1 máy" works offline.
+          TextButton(
+            key: const ValueKey('cancel_reconnect'),
+            onPressed: onCancel,
+            child: const Text('Bỏ phòng cũ'),
           ),
         ],
       ),
