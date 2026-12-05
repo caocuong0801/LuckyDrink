@@ -1,24 +1,31 @@
 use std::fmt;
+use serde::Serialize;
 
 pub type PlayerId = String;
 
 pub const MAX_PLAYERS: usize = 8;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub enum Phase {
     Lobby,
     WaitingForSpin,
     ResultOpen,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PlayerSnapshot {
     pub id: PlayerId,
     pub name: String,
     pub connected: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct WheelSegmentSnapshot {
+    pub id: String,
+    pub challenge: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ResultSnapshot {
     pub spin_id: u64,
     pub spinner_id: PlayerId,
@@ -26,7 +33,7 @@ pub struct ResultSnapshot {
     pub challenge: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RoomSnapshot {
     pub code: String,
     pub host_id: PlayerId,
@@ -34,6 +41,7 @@ pub struct RoomSnapshot {
     pub players: Vec<PlayerSnapshot>,
     pub current_player_id: Option<PlayerId>,
     pub result: Option<ResultSnapshot>,
+    pub wheel: Vec<WheelSegmentSnapshot>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -228,6 +236,10 @@ impl Room {
             }).collect(),
             current_player_id: self.current_player_id(),
             result: self.result.clone(),
+            wheel: WHEEL.iter().map(|segment| WheelSegmentSnapshot {
+                id: segment.id.to_owned(),
+                challenge: segment.challenge.to_owned(),
+            }).collect(),
         }
     }
 
