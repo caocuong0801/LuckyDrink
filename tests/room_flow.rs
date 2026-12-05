@@ -71,7 +71,10 @@ fn expired_current_player_is_skipped_but_disconnect_during_result_advances_immed
     room.start(&an).unwrap();
     room.disconnect(&an).unwrap();
     room.expire_current_player(&an).unwrap();
-    assert_eq!(room.snapshot().current_player_id.as_deref(), Some(binh.as_str()));
+    assert_eq!(
+        room.snapshot().current_player_id.as_deref(),
+        Some(binh.as_str())
+    );
 
     room.spin(&binh, 1).unwrap();
     room.disconnect(&binh).unwrap();

@@ -1,5 +1,5 @@
-use std::fmt;
 use serde::Serialize;
+use std::fmt;
 
 pub type PlayerId = String;
 
@@ -90,18 +90,54 @@ struct Segment {
 }
 
 const WHEEL: [Segment; 12] = [
-    Segment { id: "small_sip", challenge: "Uống 1 ngụm nhỏ" },
-    Segment { id: "choose_sip", challenge: "Chọn một người uống 1 ngụm nhỏ" },
-    Segment { id: "table_sip", challenge: "Cả bàn uống 1 ngụm nhỏ" },
-    Segment { id: "switch_seats", challenge: "Đổi chỗ với người bên phải" },
-    Segment { id: "embarrassing_story", challenge: "Kể một chuyện xấu hổ trong 15 giây" },
-    Segment { id: "praise_someone", challenge: "Nói lời khen thật lòng với một người" },
-    Segment { id: "animal_imitation", challenge: "Bắt chước một con vật, cả bàn đoán" },
-    Segment { id: "sing_a_line", challenge: "Hát 1 câu của bài bất kỳ" },
-    Segment { id: "group_photo_pose", challenge: "Tạo dáng ảnh nhóm trong 5 giây" },
-    Segment { id: "fun_rule", challenge: "Đặt một luật vui cho 1 vòng kế tiếp" },
-    Segment { id: "skip_challenge", challenge: "Miễn thử thách — lượt vẫn theo thứ tự" },
-    Segment { id: "water_break", challenge: "Uống nước / nghỉ 1 lượt" },
+    Segment {
+        id: "small_sip",
+        challenge: "Uống 1 ngụm nhỏ",
+    },
+    Segment {
+        id: "choose_sip",
+        challenge: "Chọn một người uống 1 ngụm nhỏ",
+    },
+    Segment {
+        id: "table_sip",
+        challenge: "Cả bàn uống 1 ngụm nhỏ",
+    },
+    Segment {
+        id: "switch_seats",
+        challenge: "Đổi chỗ với người bên phải",
+    },
+    Segment {
+        id: "embarrassing_story",
+        challenge: "Kể một chuyện xấu hổ trong 15 giây",
+    },
+    Segment {
+        id: "praise_someone",
+        challenge: "Nói lời khen thật lòng với một người",
+    },
+    Segment {
+        id: "animal_imitation",
+        challenge: "Bắt chước một con vật, cả bàn đoán",
+    },
+    Segment {
+        id: "sing_a_line",
+        challenge: "Hát 1 câu của bài bất kỳ",
+    },
+    Segment {
+        id: "group_photo_pose",
+        challenge: "Tạo dáng ảnh nhóm trong 5 giây",
+    },
+    Segment {
+        id: "fun_rule",
+        challenge: "Đặt một luật vui cho 1 vòng kế tiếp",
+    },
+    Segment {
+        id: "skip_challenge",
+        challenge: "Miễn thử thách — lượt vẫn theo thứ tự",
+    },
+    Segment {
+        id: "water_break",
+        challenge: "Uống nước / nghỉ 1 lượt",
+    },
 ];
 
 pub struct Room {
@@ -121,7 +157,11 @@ impl Room {
         Self {
             code: code.into(),
             host_id: host_id.clone(),
-            players: vec![Player { id: host_id, name: host_name.into(), connected: true }],
+            players: vec![Player {
+                id: host_id,
+                name: host_name.into(),
+                connected: true,
+            }],
             phase: Phase::Lobby,
             current_player_index: None,
             result: None,
@@ -140,7 +180,11 @@ impl Room {
 
         let id = format!("player-{}", self.next_player_number);
         self.next_player_number += 1;
-        self.players.push(Player { id: id.clone(), name: name.into(), connected: true });
+        self.players.push(Player {
+            id: id.clone(),
+            name: name.into(),
+            connected: true,
+        });
         Ok(id)
     }
 
@@ -190,7 +234,11 @@ impl Room {
     }
 
     pub fn disconnect(&mut self, player_id: &str) -> Result<(), RoomError> {
-        let player = self.players.iter_mut().find(|player| player.id == player_id).ok_or(RoomError::UnknownPlayer)?;
+        let player = self
+            .players
+            .iter_mut()
+            .find(|player| player.id == player_id)
+            .ok_or(RoomError::UnknownPlayer)?;
         player.connected = false;
         if self.host_id == player_id {
             if let Some(next_host) = self.players.iter().find(|candidate| candidate.connected) {
@@ -198,7 +246,10 @@ impl Room {
             }
         }
         if self.phase == Phase::ResultOpen
-            && self.result.as_ref().is_some_and(|result| result.spinner_id == player_id)
+            && self
+                .result
+                .as_ref()
+                .is_some_and(|result| result.spinner_id == player_id)
         {
             self.result = None;
             self.phase = Phase::WaitingForSpin;
@@ -208,7 +259,11 @@ impl Room {
     }
 
     pub fn reconnect(&mut self, player_id: &str) -> Result<(), RoomError> {
-        let player = self.players.iter_mut().find(|player| player.id == player_id).ok_or(RoomError::UnknownPlayer)?;
+        let player = self
+            .players
+            .iter_mut()
+            .find(|player| player.id == player_id)
+            .ok_or(RoomError::UnknownPlayer)?;
         player.connected = true;
         Ok(())
     }
@@ -217,7 +272,11 @@ impl Room {
         if self.current_player_id().as_deref() != Some(player_id) {
             return Ok(());
         }
-        let player = self.players.iter().find(|player| player.id == player_id).ok_or(RoomError::UnknownPlayer)?;
+        let player = self
+            .players
+            .iter()
+            .find(|player| player.id == player_id)
+            .ok_or(RoomError::UnknownPlayer)?;
         if self.phase == Phase::WaitingForSpin && !player.connected {
             self.advance_turn();
         }
@@ -229,22 +288,31 @@ impl Room {
             code: self.code.clone(),
             host_id: self.host_id.clone(),
             phase: self.phase.clone(),
-            players: self.players.iter().map(|player| PlayerSnapshot {
-                id: player.id.clone(),
-                name: player.name.clone(),
-                connected: player.connected,
-            }).collect(),
+            players: self
+                .players
+                .iter()
+                .map(|player| PlayerSnapshot {
+                    id: player.id.clone(),
+                    name: player.name.clone(),
+                    connected: player.connected,
+                })
+                .collect(),
             current_player_id: self.current_player_id(),
             result: self.result.clone(),
-            wheel: WHEEL.iter().map(|segment| WheelSegmentSnapshot {
-                id: segment.id.to_owned(),
-                challenge: segment.challenge.to_owned(),
-            }).collect(),
+            wheel: WHEEL
+                .iter()
+                .map(|segment| WheelSegmentSnapshot {
+                    id: segment.id.to_owned(),
+                    challenge: segment.challenge.to_owned(),
+                })
+                .collect(),
         }
     }
 
     fn current_player_id(&self) -> Option<PlayerId> {
-        self.current_player_index.and_then(|index| self.players.get(index)).map(|player| player.id.clone())
+        self.current_player_index
+            .and_then(|index| self.players.get(index))
+            .map(|player| player.id.clone())
     }
 
     fn advance_turn(&mut self) {
