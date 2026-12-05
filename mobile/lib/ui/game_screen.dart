@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../net/protocol.dart';
+import '../net/room_client.dart';
 import '../state/app_controller.dart';
 import 'result_overlay.dart';
 import 'theme.dart';
@@ -137,6 +138,14 @@ class _GameScreenState extends State<GameScreen>
 
   void _onSpinPressed(RoomState room) {
     final state = c.state;
+    if (state.status != ConnectionStatus.connected) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Đang mất kết nối, chờ kết nối lại…')),
+        );
+      return;
+    }
     if (!state.isMyTurn) {
       final who = room.playerById(room.currentPlayerId)?.name;
       final text = who == null
@@ -184,7 +193,9 @@ class _GameScreenState extends State<GameScreen>
     final popupVisible =
         result != null && (!animating || _revealedSpinId == result.spinId);
     final current = room.playerById(room.currentPlayerId);
+    final online = state.status == ConnectionStatus.connected;
     final canSpin =
+        online &&
         state.isMyTurn &&
         room.phase == Phase.waitingForSpin &&
         !_spinTapped &&
@@ -200,42 +211,50 @@ class _GameScreenState extends State<GameScreen>
         body: SafeArea(
           child: Stack(
             children: [
-              Column(
-                children: [
-                  _Header(
-                    room: room,
-                    myId: state.myPlayerId,
-                    onLeave: _confirmLeave,
-                  ),
-                  _StatusBar(
-                    room: room,
-                    currentName: current?.name,
-                    isMe: state.isMyTurn,
-                  ),
-                  if (room.grace != null) _GraceBanner(room: room),
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 380),
-                          child: WheelView(segments: room.wheel, angle: _angle),
+              AnimatedOpacity(
+                key: const ValueKey('game_body'),
+                opacity: online ? 1 : 0.45,
+                duration: const Duration(milliseconds: 200),
+                child: Column(
+                  children: [
+                    _Header(
+                      room: room,
+                      myId: state.myPlayerId,
+                      onLeave: _confirmLeave,
+                    ),
+                    _StatusBar(
+                      room: room,
+                      currentName: current?.name,
+                      isMe: state.isMyTurn,
+                    ),
+                    if (room.grace != null) _GraceBanner(room: room),
+                    Expanded(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 380),
+                            child: WheelView(
+                              segments: room.wheel,
+                              angle: _angle,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                    child: _SpinButton(
-                      enabled: canSpin,
-                      onPressed: () => _onSpinPressed(room),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                      child: _SpinButton(
+                        enabled: canSpin,
+                        onPressed: () => _onSpinPressed(room),
+                      ),
                     ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
-                    child: ResponsibleNote(),
-                  ),
-                ],
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+                      child: ResponsibleNote(),
+                    ),
+                  ],
+                ),
               ),
               if (popupVisible)
                 Positioned.fill(
@@ -244,7 +263,8 @@ class _GameScreenState extends State<GameScreen>
                     spinnerName:
                         room.playerById(result.spinnerId)?.name ?? 'Người chơi',
                     challenge: result.challenge,
-                    canDismiss: result.spinnerId == state.myPlayerId,
+                    canDismiss: online && result.spinnerId == state.myPlayerId,
+                    offline: !online,
                     onDismiss: c.dismissResult,
                     reduceMotion: _reduceMotion,
                   ),
@@ -275,24 +295,7 @@ class _Header extends StatelessWidget {
         children: [
           RoomCodeChip(code: room.code, fontSize: 18),
           const SizedBox(width: 12),
-          Expanded(
-            child: SizedBox(
-              height: 48,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: room.players.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, i) => Center(
-                  child: PlayerAvatar(
-                    player: room.players[i],
-                    slot: i,
-                    size: 36,
-                    highlight: room.players[i].id == room.currentPlayerId,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: PlayerStrip(room: room)),
           IconButton(
             key: const ValueKey('leave_button'),
             tooltip: 'Rời phòng',
@@ -430,6 +433,92 @@ class _SpinButton extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Horizontal avatar row. With 8 players it does not fit on a phone, so it
+/// keeps the current player scrolled into view (centred when possible).
+class PlayerStrip extends StatefulWidget {
+  const PlayerStrip({super.key, required this.room});
+  final RoomState room;
+
+  static const avatarSize = 36.0;
+  static const gap = 6.0;
+
+  @override
+  State<PlayerStrip> createState() => _PlayerStripState();
+}
+
+class _PlayerStripState extends State<PlayerStrip> {
+  final _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _reveal(animate: false),
+    );
+  }
+
+  @override
+  void didUpdateWidget(PlayerStrip old) {
+    super.didUpdateWidget(old);
+    if (old.room.currentPlayerId != widget.room.currentPlayerId ||
+        old.room.players.length != widget.room.players.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _reveal({bool animate = true}) {
+    if (!mounted || !_controller.hasClients) return;
+    final index = widget.room.players.indexWhere(
+      (p) => p.id == widget.room.currentPlayerId,
+    );
+    if (index < 0) return;
+    const slot = PlayerStrip.avatarSize + PlayerStrip.gap;
+    final position = _controller.position;
+    final target = (index * slot - (position.viewportDimension - slot) / 2)
+        .clamp(0.0, position.maxScrollExtent);
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!animate || reduce) {
+      _controller.jumpTo(target);
+    } else {
+      _controller.animateTo(
+        target,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final room = widget.room;
+    return SizedBox(
+      key: const ValueKey('player_strip'),
+      height: 48,
+      child: ListView.separated(
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        itemCount: room.players.length,
+        separatorBuilder: (_, _) => const SizedBox(width: PlayerStrip.gap),
+        itemBuilder: (context, i) => Center(
+          child: PlayerAvatar(
+            key: ValueKey('strip_avatar_${room.players[i].id}'),
+            player: room.players[i],
+            slot: i,
+            size: PlayerStrip.avatarSize,
+            highlight: room.players[i].id == room.currentPlayerId,
           ),
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../net/protocol.dart';
+import '../net/room_client.dart';
 import '../state/app_controller.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -37,6 +38,7 @@ class LobbyScreen extends StatelessWidget {
     final room = state.room!;
     final amHost = room.hostId == state.myPlayerId;
     final enough = room.players.length >= 2;
+    final online = state.status == ConnectionStatus.connected;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -132,7 +134,7 @@ class LobbyScreen extends StatelessWidget {
                 if (amHost)
                   FilledButton(
                     key: const ValueKey('start_game'),
-                    onPressed: enough ? controller.startGame : null,
+                    onPressed: enough && online ? controller.startGame : null,
                     child: const Text('Bắt đầu'),
                   )
                 else

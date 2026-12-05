@@ -14,6 +14,7 @@ class ResultOverlay extends StatelessWidget {
     required this.canDismiss,
     required this.onDismiss,
     required this.reduceMotion,
+    this.offline = false,
   });
 
   final String spinnerName;
@@ -21,6 +22,10 @@ class ResultOverlay extends StatelessWidget {
   final bool canDismiss;
   final VoidCallback onDismiss;
   final bool reduceMotion;
+
+  /// Socket is down: the popup stays (the server decides when it closes) but
+  /// is dimmed and cannot be confirmed until we are back online.
+  final bool offline;
 
   @override
   Widget build(BuildContext context) {
@@ -48,54 +53,68 @@ class ResultOverlay extends StatelessWidget {
                 child: CustomPaint(painter: _BurstPainter()),
               ),
             ),
-            Container(
-              constraints: const BoxConstraints(maxWidth: 420),
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-              decoration: BoxDecoration(
-                color: Palette.surface,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Palette.navy, width: 3),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '$spinnerName vừa quay được',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Palette.muted, fontSize: 16),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    challenge,
-                    key: const ValueKey('result_challenge'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Palette.coral,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  FilledButton(
-                    key: const ValueKey('dismiss_button'),
-                    onPressed: canDismiss ? onDismiss : null,
-                    child: const Text('Đã xong'),
-                  ),
-                  if (!canDismiss) ...[
-                    const SizedBox(height: 12),
+            Opacity(
+              opacity: offline ? 0.55 : 1,
+              child: Container(
+                constraints: const BoxConstraints(maxWidth: 420),
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                decoration: BoxDecoration(
+                  color: Palette.surface,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Palette.navy, width: 3),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      'Chờ $spinnerName xác nhận',
-                      key: const ValueKey('waiting_confirm'),
+                      '$spinnerName vừa quay được',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Palette.muted,
-                        fontSize: 15,
+                        fontSize: 16,
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    Text(
+                      challenge,
+                      key: const ValueKey('result_challenge'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Palette.coral,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        height: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    FilledButton(
+                      key: const ValueKey('dismiss_button'),
+                      onPressed: canDismiss ? onDismiss : null,
+                      child: const Text('Đã xong'),
+                    ),
+                    if (offline) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Đang mất kết nối — chờ kết nối lại…',
+                        key: ValueKey('popup_offline'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Palette.coral, fontSize: 15),
+                      ),
+                    ] else if (!canDismiss) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Chờ $spinnerName xác nhận',
+                        key: const ValueKey('waiting_confirm'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Palette.muted,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ],

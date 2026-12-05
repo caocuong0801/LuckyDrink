@@ -15,6 +15,7 @@ class Rig {
   late AppController controller;
   final transports = <FakeTransport>[];
   late String me;
+  bool offline = false; // connector refuses while true
   FakeTransport get server => transports.last;
 
   static Future<Rig> start(WidgetTester tester, {required String me}) async {
@@ -24,8 +25,9 @@ class Rig {
     final client = RoomClient(
       url: Uri.parse('ws://test/ws'),
       credentials: MemoryCredentialsStore(),
-      backoff: (_) => Duration.zero,
+      backoff: (_) => const Duration(milliseconds: 100),
       connector: (_) async {
+        if (rig.offline) throw StateError('network down');
         final t = FakeTransport(
           onSend: (t, frame) {
             if (frame['type'] == 'create_room' ||
@@ -271,6 +273,148 @@ void main() {
     );
     expect(find.byKey(const ValueKey('grace_banner')), findsOneWidget);
     expect(find.textContaining('An đang kết nối lại'), findsOneWidget);
+    await rig.teardown(tester);
+  });
+
+  testWidgets(
+    'N1: with 8 players the current player stays visible in the avatar strip',
+    (tester) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final rig = await Rig.start(tester, me: 'player-1');
+      final eight = [
+        for (var i = 1; i <= 8; i++) ('player-$i', 'Người $i', true),
+      ];
+      await enterRoom(
+        tester,
+        rig,
+        roomStateFrame(
+          phase: 'waiting_for_spin',
+          players: eight,
+          current: 'player-1',
+        ),
+      );
+
+      bool visible(String id) {
+        final strip = tester.getRect(
+          find.byKey(const ValueKey('player_strip')),
+        );
+        final avatar = tester.getRect(find.byKey(ValueKey('strip_avatar_$id')));
+        return avatar.left >= strip.left - 0.5 &&
+            avatar.right <= strip.right + 0.5;
+      }
+
+      // Sanity: the strip really is too narrow for everybody.
+      final strip = tester.getRect(find.byKey(const ValueKey('player_strip')));
+      expect(strip.width, lessThan(8 * 42.0));
+
+      for (final id in [
+        'player-1',
+        'player-6',
+        'player-8',
+        'player-3',
+        'player-7',
+      ]) {
+        rig.server.serverSend(
+          roomStateFrame(
+            phase: 'waiting_for_spin',
+            players: eight,
+            current: id,
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        for (var i = 0; i < 6; i++) {
+          // several frames: the scroll is animated
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(visible(id), isTrue, reason: '$id must be scrolled into view');
+      }
+      await rig.teardown(tester);
+    },
+  );
+
+  testWidgets('N2: offline dims the game, locks QUAY and the popup button', (
+    tester,
+  ) async {
+    final rig = await Rig.start(tester, me: 'player-1');
+    await enterRoom(
+      tester,
+      rig,
+      roomStateFrame(
+        phase: 'waiting_for_spin',
+        players: _two,
+        current: 'player-1',
+      ),
+    );
+    double bodyOpacity() => tester
+        .widget<AnimatedOpacity>(find.byKey(const ValueKey('game_body')))
+        .opacity;
+    expect(bodyOpacity(), 1);
+
+    // Network drops: the connector refuses, so we stay in "reconnecting".
+    rig.offline = true;
+    await rig.server.serverClose();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(rig.controller.state.status, ConnectionStatus.reconnecting);
+    expect(find.byKey(const ValueKey('reconnect_banner')), findsOneWidget);
+    expect(bodyOpacity(), lessThan(0.6));
+
+    final sentBefore = rig.server.sent.length;
+    await tester.tap(find.byKey(const ValueKey('spin_button')));
+    await tester.pump();
+    expect(find.text('Đang mất kết nối, chờ kết nối lại…'), findsOneWidget);
+    expect(
+      rig.server.sent.length,
+      sentBefore,
+      reason: 'nothing is sent offline',
+    );
+
+    await rig.controller.client.leave();
+    await tester.pump(const Duration(seconds: 1));
+    await rig.teardown(tester);
+  });
+
+  testWidgets('N2: popup stays but "Đã xong" is locked while offline', (
+    tester,
+  ) async {
+    final rig = await Rig.start(tester, me: 'player-1');
+    await enterRoom(
+      tester,
+      rig,
+      roomStateFrame(
+        phase: 'waiting_for_spin',
+        players: _two,
+        current: 'player-1',
+      ),
+    );
+    rig.server.serverSend(
+      roomStateFrame(
+        phase: 'result_open',
+        players: _two,
+        current: 'player-1',
+        result: resultJson(1, 'player-1', 'fun_rule'),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 400));
+    FilledButton dismiss() => tester.widget<FilledButton>(
+      find.byKey(const ValueKey('dismiss_button')),
+    );
+    expect(dismiss().onPressed, isNotNull);
+
+    rig.offline = true;
+    await rig.server.serverClose();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('result_popup')), findsOneWidget);
+    expect(dismiss().onPressed, isNull);
+    expect(find.byKey(const ValueKey('popup_offline')), findsOneWidget);
+
+    await rig.controller.client.leave();
+    await tester.pump(const Duration(seconds: 1));
     await rig.teardown(tester);
   });
 }

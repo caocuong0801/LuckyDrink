@@ -135,7 +135,7 @@ class RoomClient {
   Future<void> leave() async {
     _generation++; // detach callbacks first
     _resuming = false;
-    _kick?.complete();
+    _wake();
     final t = _transport;
     _transport = null;
     await credentials.clear();
@@ -148,15 +148,21 @@ class RoomClient {
   void onAppResumed() {
     if (_state.session != null &&
         _state.status == ConnectionStatus.reconnecting) {
-      _kick?.complete();
+      _wake();
     }
+  }
+
+  /// Ends a pending backoff wait. Safe to call repeatedly.
+  void _wake() {
+    final kick = _kick;
+    if (kick != null && !kick.isCompleted) kick.complete();
   }
 
   Future<void> dispose() async {
     _disposed = true;
     _generation++;
     _resuming = false;
-    _kick?.complete();
+    _wake();
     final t = _transport;
     _transport = null;
     await t?.close();
