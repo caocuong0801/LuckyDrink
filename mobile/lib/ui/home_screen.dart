@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../net/room_client.dart';
 import '../state/app_controller.dart';
+import 'local_setup_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -153,6 +154,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     key: const ValueKey('join_room'),
                     onPressed: busy ? null : _join,
                     child: const Text('Vào phòng'),
+                  ),
+                  const SizedBox(height: 12),
+                  // Offline pass-the-phone mode: needs no name, server or
+                  // network, so it ignores the fields above.
+                  TextButton(
+                    key: const ValueKey('local_play'),
+                    onPressed: busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LocalSetupScreen(),
+                            ),
+                          ),
+                    child: const Text('Chơi 1 máy'),
                   ),
                   const SizedBox(height: 20),
                   Theme(

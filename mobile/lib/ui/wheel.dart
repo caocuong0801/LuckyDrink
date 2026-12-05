@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../net/protocol.dart';
+import '../local/local_wheel.dart' show soloWheelLabels;
 import 'theme.dart';
 
 /// Short wheel labels keyed by the server's stable `segment_id`. Unknown ids
@@ -22,7 +23,10 @@ const _shortLabels = {
   'water_break': 'Uống nước\n/ nghỉ',
 };
 
-String wheelLabel(WheelSegment s) => _shortLabels[s.id] ?? s.challenge;
+/// Wheel label for [s]. With [solo] (one player, offline mode) a few
+/// segments use a self-directed label instead.
+String wheelLabel(WheelSegment s, {bool solo = false}) =>
+    (solo ? soloWheelLabels[s.id] : null) ?? _shortLabels[s.id] ?? s.challenge;
 
 /// Wheel rotation (radians, clockwise) that puts segment [index] under the
 /// fixed pointer at 12 o'clock.
@@ -49,9 +53,15 @@ double spinAngleAt(double t, double from, double to) {
 }
 
 class WheelView extends StatelessWidget {
-  const WheelView({super.key, required this.segments, required this.angle});
+  const WheelView({
+    super.key,
+    required this.segments,
+    required this.angle,
+    this.solo = false,
+  });
   final List<WheelSegment> segments;
   final double angle;
+  final bool solo;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +73,7 @@ class WheelView extends StatelessWidget {
           Positioned.fill(
             child: Padding(
               padding: const EdgeInsets.only(top: 18),
-              child: CustomPaint(painter: _WheelPainter(segments, angle)),
+              child: CustomPaint(painter: _WheelPainter(segments, angle, solo)),
             ),
           ),
           const _Pointer(),
@@ -110,9 +120,10 @@ class _PointerPainter extends CustomPainter {
 }
 
 class _WheelPainter extends CustomPainter {
-  _WheelPainter(this.segments, this.angle);
+  _WheelPainter(this.segments, this.angle, this.solo);
   final List<WheelSegment> segments;
   final double angle;
+  final bool solo;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -147,7 +158,7 @@ class _WheelPainter extends CustomPainter {
 
       final painter = TextPainter(
         text: TextSpan(
-          text: wheelLabel(segments[i]),
+          text: wheelLabel(segments[i], solo: solo),
           style: TextStyle(
             color: Palette.text,
             fontSize: radius / 14,
@@ -183,5 +194,5 @@ class _WheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WheelPainter old) =>
-      old.angle != angle || old.segments != segments;
+      old.angle != angle || old.segments != segments || old.solo != solo;
 }

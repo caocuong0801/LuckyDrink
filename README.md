@@ -66,6 +66,12 @@ flutter pub get
 
 Layout: `lib/net/` is pure Dart (wire models, `RoomClient` with reconnect/token rotation, no Flutter imports), `lib/state/` bridges it to widgets, `lib/ui/` holds the Home, Lobby and Game screens, the wheel and the result popup. `tool/bot.dart` is a headless client built on the same `RoomClient`.
 
+### Chơi 1 máy (offline, no server)
+
+Home has a **Chơi 1 máy** button that works with no server and no network: enter 1–8 names (one name = play alone, several = pass the phone around), then spin. Turns follow entry order and wrap; with one player the 7 segments that need a group are reworded for a single person (no player strip, "Thử thách của bạn" in the popup). The result is picked locally with Dart's `Random`, and nothing is saved when you leave. It uses its own code (`lib/local/`, `lib/ui/local_*.dart`) and never touches `RoomClient` or Contract v1.
+
+The offline wheel is a client copy of the server's. `test/local_wheel_test.dart` pins ids, order and the 2–8 player text to the wheel in `test/fixtures/server_frames.jsonl`; the single-player text is client-only and is checked only for ids and segment count. If you change the server's `WHEEL`, update `lib/local/local_wheel.dart` and refresh the fixture.
+
 ### Run against a local server
 
 Start the server first (`cargo run --bin luckydrink-server`, listens on `0.0.0.0:3000`). The app picks a default endpoint per platform and you can change it on the Home screen under **Máy chủ** (saved on the device):
@@ -113,7 +119,7 @@ Verified on build artifacts: `flutter build apk --release` then `aapt dump xmltr
 ```bash
 cd mobile
 flutter analyze
-flutter test                            # unit + widget tests, no server needed
+flutter test                            # unit + widget tests (incl. offline mode), no server needed
 
 # Same suite plus 3 real clients against a running server (~30 s):
 LUCKYDRINK_E2E_URL=ws://127.0.0.1:3000/ws flutter test test/e2e_server_test.dart
