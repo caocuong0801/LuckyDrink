@@ -51,6 +51,8 @@ After session setup, send only:
 
 Only the host can start a room with at least two players. Only the current player can spin, and only the spinner can dismiss an open result. The server selects the result and broadcasts the same `room_state` to each connected player. Invalid actions return `{"type":"error","code":"...","message":"..."}` and leave the room state unchanged. Codes: `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_ALREADY_STARTED`, `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `NOT_YOUR_TURN`, `NOT_RESULT_OWNER`, `INVALID_PHASE`, `INVALID_RECONNECT`, `INVALID_MESSAGE`, `SESSION_REQUIRED`.
 
+**Liveness (no contract change).** The server sends a WebSocket `Ping` every 5 s and treats a socket as disconnected when no frame of any kind (including `Pong`) arrives for 15 s, so a half-open peer (Wi-Fi lost, app suspended) enters the same 20 s grace path as a clean close. A new socket must send its first command frame within 10 s or it is closed. Clients need no code: standard WebSocket stacks (including `dart:io`) answer `Ping` with `Pong` automatically. Worst case a silent current player is skipped about 15 s + 20 s after their last frame.
+
 When the current player disconnects while waiting to spin, the server holds their slot for 20 seconds before skipping it unless they reconnect. If a spinner disconnects with the result popup open, the server immediately closes the popup and advances to keep the room from blocking.
 
 ## Verify

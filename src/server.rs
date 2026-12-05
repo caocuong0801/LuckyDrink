@@ -25,6 +25,31 @@ use crate::{
 
 const RECONNECT_GRACE: Duration = Duration::from_secs(20);
 
+/// Liveness timing for one WebSocket connection.
+///
+/// A peer that stops sending anything (Wi-Fi dropped, app suspended, half-open
+/// TCP) never produces a `Close` or read error, so the server pings it and treats
+/// prolonged silence as a disconnect, which then enters the normal grace path.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ConnectionConfig {
+    /// How often the server sends a WebSocket `Ping`.
+    pub ping_interval: Duration,
+    /// Drop the connection when no frame at all (including `Pong`) arrived this long.
+    pub idle_timeout: Duration,
+    /// How long a new socket may take to send its first command frame.
+    pub handshake_timeout: Duration,
+}
+
+impl Default for ConnectionConfig {
+    fn default() -> Self {
+        Self {
+            ping_interval: Duration::from_secs(5),
+            idle_timeout: Duration::from_secs(15),
+            handshake_timeout: Duration::from_secs(10),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Session {
     pub room_code: String,
@@ -321,21 +346,27 @@ fn next_room_code(rooms: &HashMap<String, ManagedRoom>) -> String {
 }
 
 pub fn app() -> Router {
+    app_with_config(ConnectionConfig::default())
+}
+
+pub fn app_with_config(config: ConnectionConfig) -> Router {
     Router::new()
         .route("/ws", get(upgrade_websocket))
-        .with_state(Registry::new())
+        .with_state((Registry::new(), config))
 }
 
 async fn upgrade_websocket(
-    State(registry): State<Registry>,
+    State((registry, config)): State<(Registry, ConnectionConfig)>,
     websocket: WebSocketUpgrade,
 ) -> impl IntoResponse {
-    websocket.on_upgrade(move |socket| socket_loop(socket, registry))
+    websocket.on_upgrade(move |socket| socket_loop(socket, registry, config))
 }
 
-async fn socket_loop(socket: WebSocket, registry: Registry) {
+async fn socket_loop(socket: WebSocket, registry: Registry, config: ConnectionConfig) {
     let (mut sender, mut receiver) = socket.split();
-    let Some(Ok(Message::Text(first_frame))) = receiver.next().await else {
+    let Ok(Some(Ok(Message::Text(first_frame)))) =
+        tokio::time::timeout(config.handshake_timeout, receiver.next()).await
+    else {
         return;
     };
     let Ok(first_command) = serde_json::from_str::<ClientCommand>(&first_frame) else {
@@ -411,14 +442,27 @@ async fn socket_loop(socket: WebSocket, registry: Registry) {
         return;
     }
 
+    let mut ping = tokio::time::interval(config.ping_interval);
+    ping.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let idle = tokio::time::sleep(config.idle_timeout);
+    tokio::pin!(idle);
+
     loop {
         tokio::select! {
+            // No frame of any kind (including Pong) within `idle_timeout`: the peer is
+            // gone. Leave the loop so `disconnect` below starts the normal grace window.
+            _ = &mut idle => break,
+            _ = ping.tick() => if send_frame(&mut sender, Message::Ping(Vec::new().into())).await.is_err() { break; },
             outgoing = outbound_rx.recv() => match outgoing {
                 Some(message) => if send_message(&mut sender, message).await.is_err() { break; },
                 // The registry dropped our peer: a newer connection replaced this one.
                 None => break,
             },
-            incoming = receiver.next() => match incoming {
+            incoming = receiver.next() => {
+                if matches!(incoming, Some(Ok(_))) {
+                    idle.as_mut().reset(tokio::time::Instant::now() + config.idle_timeout);
+                }
+                match incoming {
                 Some(Ok(Message::Text(frame))) => match serde_json::from_str::<ClientCommand>(&frame) {
                     Ok(ClientCommand::StartGame) => if let Err(error) = registry.start_game(&session).await { send_error(&mut sender, error).await; },
                     Ok(ClientCommand::Spin) => if let Err(error) = registry.spin(&session).await { send_error(&mut sender, error).await; },
@@ -428,23 +472,40 @@ async fn socket_loop(socket: WebSocket, registry: Registry) {
                 },
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
                 _ => {}
+                }
             }
         }
     }
     registry.disconnect(&session, connection_id).await;
 }
 
+/// Writes are bounded: to a half-open peer the TCP send buffer eventually fills and an
+/// unbounded `send` would block the loop, so the idle timeout could never fire.
+const SEND_TIMEOUT: Duration = Duration::from_secs(5);
+
+async fn send_frame(
+    sender: &mut futures_util::stream::SplitSink<WebSocket, Message>,
+    frame: Message,
+) -> Result<(), ()> {
+    match tokio::time::timeout(SEND_TIMEOUT, sender.send(frame)).await {
+        Ok(Ok(())) => Ok(()),
+        _ => Err(()),
+    }
+}
+
 async fn send_message(
     sender: &mut futures_util::stream::SplitSink<WebSocket, Message>,
     message: ServerMessage,
-) -> Result<(), axum::Error> {
-    sender
-        .send(Message::Text(
+) -> Result<(), ()> {
+    send_frame(
+        sender,
+        Message::Text(
             serde_json::to_string(&message)
                 .expect("server messages serialize")
                 .into(),
-        ))
-        .await
+        ),
+    )
+    .await
 }
 
 async fn send_error(
