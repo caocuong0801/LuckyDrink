@@ -55,6 +55,81 @@ Only the host can start a room with at least two players. Only the current playe
 
 When the current player disconnects while waiting to spin, the server holds their slot for 20 seconds before skipping it unless they reconnect. If a spinner disconnects with the result popup open, the server immediately closes the popup and advances to keep the room from blocking.
 
+## Mobile app (Flutter, iOS + Android)
+
+The client lives in `mobile/`. It renders the server's `room_state` snapshot and never decides game results itself. Tested with Flutter 3.50.2 (Dart 3.14), Xcode 16.3 and Android SDK 36.
+
+```bash
+cd mobile
+flutter pub get
+```
+
+Layout: `lib/net/` is pure Dart (wire models, `RoomClient` with reconnect/token rotation, no Flutter imports), `lib/state/` bridges it to widgets, `lib/ui/` holds the Home, Lobby and Game screens, the wheel and the result popup. `tool/bot.dart` is a headless client built on the same `RoomClient`.
+
+### Run against a local server
+
+Start the server first (`cargo run --bin luckydrink-server`, listens on `0.0.0.0:3000`). The app picks a default endpoint per platform and you can change it on the Home screen under **Máy chủ** (saved on the device):
+
+| Where the app runs | Default `ws://` endpoint | Why |
+|---|---|---|
+| Android emulator | `ws://10.0.2.2:3000/ws` | `10.0.2.2` is the emulator's alias for the host machine |
+| iOS Simulator | `ws://127.0.0.1:3000/ws` | the Simulator shares the Mac's network |
+| Physical phone on the LAN | `ws://<LAN-IP>:3000/ws` | set it in the app or with `--dart-define` |
+
+**Android emulator**
+
+```bash
+flutter emulators --launch Pixel_9      # or any AVD; `flutter devices` lists running ones
+flutter run -d emulator-5554
+```
+
+**iOS Simulator**
+
+```bash
+open -a Simulator                       # or: xcrun simctl boot <UDID>
+flutter run -d <simulator-UDID>         # UDID from `flutter devices`
+```
+
+**Physical device over the LAN** (phone and Mac on the same Wi-Fi)
+
+```bash
+ipconfig getifaddr en0                  # e.g. 192.168.1.20
+flutter run -d <device> --dart-define=WS_URL=ws://192.168.1.20:3000/ws
+```
+
+On iOS, accept the "Local Network" prompt the first time. If the connection times out, check the macOS firewall allows `luckydrink-server` on port 3000. Run the app on two or three devices/simulators at once to play: one creates a room and shares the 6-character code, the others join, the host presses **Bắt đầu**.
+
+### Cleartext `ws://` is debug-only
+
+The server speaks plain `ws://` for now, so debug builds allow it and release builds do not:
+
+- Android: `usesCleartextTraffic="true"` is only in `mobile/android/app/src/debug/` and `src/profile/` manifests. `src/main/` only has `INTERNET`.
+- iOS: only the Runner **Debug** build configuration uses `ios/Runner/Info-Debug.plist` (ATS exception plus `NSLocalNetworkUsageDescription`). Release/Profile use `Info.plist`, which has no exception.
+
+Verified on build artifacts: `flutter build apk --release` then `aapt dump xmltree build/app/outputs/flutter-apk/app-release.apk AndroidManifest.xml | grep -i cleartext` prints nothing, and `flutter build ios --release --no-codesign` then `plutil -p build/ios/iphoneos/Runner.app/Info.plist | grep -i NSAllows` prints nothing. Shipping needs `wss://` first (TLS and public deployment are out of MVP scope).
+
+### Test the client
+
+```bash
+cd mobile
+flutter analyze
+flutter test                            # unit + widget tests, no server needed
+
+# Same suite plus 3 real clients against a running server (~30 s):
+LUCKYDRINK_E2E_URL=ws://127.0.0.1:3000/ws flutter test test/e2e_server_test.dart
+
+# Headless 3-player round with the bot (one terminal per player):
+dart run tool/bot.dart --name An --start-when 3 --rounds 2          # prints the room code
+dart run tool/bot.dart --name Binh --join <CODE> --rounds 2
+dart run tool/bot.dart --name Chi --join <CODE> --rounds 2
+
+# UI-driven round on three real devices/simulators (drives the app with
+# integration_test and screenshots each popup into <logdir>):
+tool/three_device_round.sh <host-device> <guest-device-1> <guest-device-2> <logdir>
+```
+
+`test/fixtures/server_frames.jsonl` holds frames captured from the real server and is parsed by `test/protocol_test.dart`.
+
 ## Verify
 
 ```bash
