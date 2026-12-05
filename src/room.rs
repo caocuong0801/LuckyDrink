@@ -6,6 +6,7 @@ pub type PlayerId = String;
 pub const MAX_PLAYERS: usize = 8;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Phase {
     Lobby,
     WaitingForSpin,
@@ -34,6 +35,12 @@ pub struct ResultSnapshot {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct GraceSnapshot {
+    pub player_id: PlayerId,
+    pub ends_at_unix_ms: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RoomSnapshot {
     pub code: String,
     pub host_id: PlayerId,
@@ -42,6 +49,7 @@ pub struct RoomSnapshot {
     pub current_player_id: Option<PlayerId>,
     pub result: Option<ResultSnapshot>,
     pub wheel: Vec<WheelSegmentSnapshot>,
+    pub grace: Option<GraceSnapshot>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -147,6 +155,7 @@ pub struct Room {
     phase: Phase,
     current_player_index: Option<usize>,
     result: Option<ResultSnapshot>,
+    grace: Option<GraceSnapshot>,
     next_player_number: u64,
     next_spin_id: u64,
 }
@@ -165,6 +174,7 @@ impl Room {
             phase: Phase::Lobby,
             current_player_index: None,
             result: None,
+            grace: None,
             next_player_number: 2,
             next_spin_id: 1,
         }
@@ -265,6 +275,38 @@ impl Room {
             .find(|player| player.id == player_id)
             .ok_or(RoomError::UnknownPlayer)?;
         player.connected = true;
+        if self
+            .grace
+            .as_ref()
+            .is_some_and(|grace| grace.player_id == player_id)
+        {
+            self.grace = None;
+        }
+        if self.phase == Phase::WaitingForSpin && self.current_player_index.is_none() {
+            self.current_player_index = self
+                .players
+                .iter()
+                .position(|candidate| candidate.connected);
+        }
+        Ok(())
+    }
+
+    pub fn begin_grace(&mut self, player_id: &str, ends_at_unix_ms: u64) -> Result<(), RoomError> {
+        let player = self
+            .players
+            .iter()
+            .find(|player| player.id == player_id)
+            .ok_or(RoomError::UnknownPlayer)?;
+        if self.phase != Phase::WaitingForSpin
+            || self.current_player_id().as_deref() != Some(player_id)
+            || player.connected
+        {
+            return Err(RoomError::InvalidPhase);
+        }
+        self.grace = Some(GraceSnapshot {
+            player_id: player_id.to_owned(),
+            ends_at_unix_ms,
+        });
         Ok(())
     }
 
@@ -279,6 +321,13 @@ impl Room {
             .ok_or(RoomError::UnknownPlayer)?;
         if self.phase == Phase::WaitingForSpin && !player.connected {
             self.advance_turn();
+        }
+        if self
+            .grace
+            .as_ref()
+            .is_some_and(|grace| grace.player_id == player_id)
+        {
+            self.grace = None;
         }
         Ok(())
     }
@@ -306,6 +355,7 @@ impl Room {
                     challenge: segment.challenge.to_owned(),
                 })
                 .collect(),
+            grace: self.grace.clone(),
         }
     }
 

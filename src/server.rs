@@ -1,4 +1,8 @@
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 
 use axum::{
     extract::{
@@ -38,6 +42,23 @@ pub enum RegistryError {
 impl From<RoomError> for RegistryError {
     fn from(value: RoomError) -> Self {
         Self::Room(value)
+    }
+}
+
+impl RegistryError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::RoomNotFound => "ROOM_NOT_FOUND",
+            Self::InvalidReconnect => "INVALID_RECONNECT",
+            Self::Room(RoomError::RoomFull) => "ROOM_FULL",
+            Self::Room(RoomError::AlreadyStarted) => "GAME_ALREADY_STARTED",
+            Self::Room(RoomError::NotHost) => "NOT_HOST",
+            Self::Room(RoomError::NotEnoughPlayers) => "NOT_ENOUGH_PLAYERS",
+            Self::Room(RoomError::NotCurrentPlayer) => "NOT_YOUR_TURN",
+            Self::Room(RoomError::NotSpinner) => "NOT_RESULT_OWNER",
+            Self::Room(RoomError::InvalidPhase) => "INVALID_PHASE",
+            Self::Room(_) => "INVALID_ACTION",
+        }
     }
 }
 
@@ -125,10 +146,15 @@ impl Registry {
                 return Err(RegistryError::InvalidReconnect);
             }
             managed.room.reconnect(player_id)?;
+            let next_token = Uuid::new_v4().to_string();
+            managed
+                .tokens
+                .insert(player_id.to_owned(), next_token.clone());
+            managed.peers.remove(player_id);
             Session {
                 room_code: room_code.to_owned(),
                 player_id: player_id.to_owned(),
-                reconnect_token: reconnect_token.to_owned(),
+                reconnect_token: next_token,
             }
         };
         self.publish(room_code).await;
@@ -170,6 +196,11 @@ impl Registry {
         Ok((connection_id, managed.room.snapshot()))
     }
 
+    pub async fn snapshot(&self, session: &Session) -> Result<RoomSnapshot, RegistryError> {
+        let mut rooms = self.rooms.lock().await;
+        Ok(authenticated_room(&mut rooms, session)?.room.snapshot())
+    }
+
     pub async fn disconnect(&self, session: &Session, connection_id: Uuid) {
         let should_expire = {
             let mut rooms = self.rooms.lock().await;
@@ -187,8 +218,13 @@ impl Registry {
             if managed.room.disconnect(&session.player_id).is_err() {
                 return;
             }
-            before.phase == Phase::WaitingForSpin
+            let should_expire = before.phase == Phase::WaitingForSpin
                 && before.current_player_id.as_deref() == Some(session.player_id.as_str())
+                && managed
+                    .room
+                    .begin_grace(&session.player_id, reconnect_deadline_unix_ms())
+                    .is_ok();
+            should_expire
         };
         self.publish(&session.room_code).await;
         if should_expire {
@@ -377,7 +413,11 @@ async fn socket_loop(socket: WebSocket, registry: Registry) {
 
     loop {
         tokio::select! {
-            Some(message) = outbound_rx.recv() => if send_message(&mut sender, message).await.is_err() { break; },
+            outgoing = outbound_rx.recv() => match outgoing {
+                Some(message) => if send_message(&mut sender, message).await.is_err() { break; },
+                // The registry dropped our peer: a newer connection replaced this one.
+                None => break,
+            },
             incoming = receiver.next() => match incoming {
                 Some(Ok(Message::Text(frame))) => match serde_json::from_str::<ClientCommand>(&frame) {
                     Ok(ClientCommand::StartGame) => if let Err(error) = registry.start_game(&session).await { send_error(&mut sender, error).await; },
@@ -411,23 +451,27 @@ async fn send_error(
     sender: &mut futures_util::stream::SplitSink<WebSocket, Message>,
     error: RegistryError,
 ) {
-    let (code, message) = match error {
-        RegistryError::RoomNotFound => (
-            "ROOM_NOT_FOUND".to_owned(),
-            "Không tìm thấy phòng".to_owned(),
-        ),
-        RegistryError::InvalidReconnect => (
-            "INVALID_RECONNECT".to_owned(),
-            "Phiên kết nối lại không hợp lệ".to_owned(),
-        ),
-        RegistryError::Room(RoomError::RoomFull) => {
-            ("ROOM_FULL".to_owned(), "Phòng đã đủ 8 người".to_owned())
-        }
-        RegistryError::Room(RoomError::AlreadyStarted) => (
-            "GAME_ALREADY_STARTED".to_owned(),
-            "Trò chơi đã bắt đầu".to_owned(),
-        ),
-        RegistryError::Room(other) => ("INVALID_ACTION".to_owned(), other.to_string()),
+    let message = match &error {
+        RegistryError::RoomNotFound => "Không tìm thấy phòng".to_owned(),
+        RegistryError::InvalidReconnect => "Phiên kết nối lại không hợp lệ".to_owned(),
+        RegistryError::Room(RoomError::RoomFull) => "Phòng đã đủ 8 người".to_owned(),
+        RegistryError::Room(RoomError::AlreadyStarted) => "Trò chơi đã bắt đầu".to_owned(),
+        RegistryError::Room(other) => other.to_string(),
     };
-    let _ = send_message(sender, ServerMessage::Error { code, message }).await;
+    let _ = send_message(
+        sender,
+        ServerMessage::Error {
+            code: error.code().to_owned(),
+            message,
+        },
+    )
+    .await;
+}
+
+fn reconnect_deadline_unix_ms() -> u64 {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock is after Unix epoch")
+        .as_millis();
+    now.saturating_add(RECONNECT_GRACE.as_millis()) as u64
 }

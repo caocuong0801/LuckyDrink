@@ -83,3 +83,40 @@ fn expired_current_player_is_skipped_but_disconnect_during_result_advances_immed
     assert_eq!(state.current_player_id.as_deref(), Some(chi.as_str()));
     assert!(state.result.is_none());
 }
+
+#[test]
+fn reconnect_after_all_players_were_offline_restores_a_current_player() {
+    let (mut room, an, binh, chi) = room_with_three_players();
+    room.start(&an).unwrap();
+    room.disconnect(&an).unwrap();
+    room.disconnect(&binh).unwrap();
+    room.disconnect(&chi).unwrap();
+    room.expire_current_player(&an).unwrap();
+    assert!(room.snapshot().current_player_id.is_none());
+
+    room.reconnect(&binh).unwrap();
+    assert_eq!(
+        room.snapshot().current_player_id.as_deref(),
+        Some(binh.as_str())
+    );
+    room.spin(&binh, 0).unwrap();
+}
+
+#[test]
+fn grace_is_visible_then_cleared_by_reconnect_or_expiry() {
+    let (mut room, an, binh, _) = room_with_three_players();
+    room.start(&an).unwrap();
+    room.disconnect(&an).unwrap();
+    room.begin_grace(&an, 123_456).unwrap();
+    assert_eq!(room.snapshot().grace.unwrap().ends_at_unix_ms, 123_456);
+
+    room.reconnect(&an).unwrap();
+    assert!(room.snapshot().grace.is_none());
+
+    room.disconnect(&an).unwrap();
+    room.begin_grace(&an, 123_457).unwrap();
+    room.expire_current_player(&an).unwrap();
+    let state = room.snapshot();
+    assert!(state.grace.is_none());
+    assert_eq!(state.current_player_id.as_deref(), Some(binh.as_str()));
+}

@@ -28,7 +28,18 @@ Frames are JSON text messages with a `type` field. A newly connected socket must
 {"type":"reconnect","room_code":"ABC123","player_id":"player-1","reconnect_token":"<persisted-token>"}
 ```
 
-The server replies with `session` credentials; persist `room_code`, `player_id`, and `reconnect_token` locally for the 20-second reconnect grace period. It then sends `room_state`, a complete snapshot with ordered players, host, phase, current player, active result, and the fixed 12 wheel segments.
+The server replies with `session` credentials, then `room_state`. Persist `room_code`, `player_id`, and `reconnect_token` locally. **Every successful `reconnect` rotates the token**: replace the stored token with the one in the new `session`, and the old token and any older socket for that player are revoked (the old socket is closed; its actions return `INVALID_RECONNECT`). On `INVALID_RECONNECT`, clear local credentials and return Home. Do not retry `spin`/`dismiss_result` after a socket error: reconnect and render the latest snapshot.
+
+`room_state.state` is the complete source of truth:
+
+```json
+{"type":"room_state","state":{"code":"ABC123","host_id":"player-1","phase":"waiting_for_spin","players":[],"current_player_id":"player-1","result":null,"wheel":[],"grace":null}}
+```
+
+- `phase`: `lobby | waiting_for_spin | result_open`.
+- `players` are in join order; `result` is `{spin_id, spinner_id, segment_id, challenge}` or `null`; `wheel` is the fixed 12 server-owned segments.
+- `grace` is `null` or `{player_id, ends_at_unix_ms}` while the current player's 20-second reconnect window is running; it is cleared on reconnect or expiry.
+- If every player was offline and the turn was skipped away, the next player to reconnect becomes the current player.
 
 After session setup, send only:
 
@@ -38,7 +49,7 @@ After session setup, send only:
 {"type":"dismiss_result"}
 ```
 
-Only the host can start a room with at least two players. Only the current player can spin, and only the spinner can dismiss an open result. The server selects the result and broadcasts the same `room_state` to each connected player. Invalid actions return an `error` frame and leave the room state unchanged.
+Only the host can start a room with at least two players. Only the current player can spin, and only the spinner can dismiss an open result. The server selects the result and broadcasts the same `room_state` to each connected player. Invalid actions return `{"type":"error","code":"...","message":"..."}` and leave the room state unchanged. Codes: `ROOM_NOT_FOUND`, `ROOM_FULL`, `GAME_ALREADY_STARTED`, `NOT_HOST`, `NOT_ENOUGH_PLAYERS`, `NOT_YOUR_TURN`, `NOT_RESULT_OWNER`, `INVALID_PHASE`, `INVALID_RECONNECT`, `INVALID_MESSAGE`, `SESSION_REQUIRED`.
 
 When the current player disconnects while waiting to spin, the server holds their slot for 20 seconds before skipping it unless they reconnect. If a spinner disconnects with the result popup open, the server immediately closes the popup and advances to keep the room from blocking.
 
