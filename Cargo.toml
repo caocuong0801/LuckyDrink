@@ -1,0 +1,26 @@
+[package]
+name = "luckydrink-server"
+version = "0.1.0"
+edition = "2021"
+autobins = false
+
+[lib]
+name = "luckydrink_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "luckydrink-server"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.7", features = ["ws"] }
+futures-util = "0.3"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v4"] }
+
+
+[dev-dependencies]
+tokio-tungstenite = "0.24"
