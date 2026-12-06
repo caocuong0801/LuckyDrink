@@ -66,9 +66,9 @@ Layout: `lib/net/` is pure Dart (wire models, `RoomClient` with reconnect/token 
 
 ### Chơi 1 máy (offline, no server)
 
-Home has a **Chơi 1 máy** button that works with no server and no network: enter 1–8 names (one name = play alone, several = pass the phone around), then spin. Turns follow entry order and wrap; with one player the 7 segments that need a group are reworded for a single person (no player strip, "Thử thách của bạn" in the popup). The result is picked locally with Dart's `Random`, and nothing is saved when you leave. It uses its own code (`lib/local/`, `lib/ui/local_*.dart`) and never touches `RoomClient` or Contract v1.
+Home has a **Chơi 1 máy** button that works with no server and no network: the whole table shares one phone. Enter 2–8 names (two rows are there by default), then spin and pass the phone around. Turns follow entry order and wrap, and the screen always shows whose turn it is. The wheel and popup use exactly the same 12 segments and text as online; the result is picked locally with Dart's `Random`, and nothing is saved when you leave. It uses its own code (`lib/local/`, `lib/ui/local_*.dart`) and never touches `RoomClient` or Contract v1.
 
-The offline wheel is a client copy of the server's. `test/local_wheel_test.dart` pins ids, order and the 2–8 player text to the wheel in `test/fixtures/server_frames.jsonl`; the single-player text is client-only and is checked only for ids and segment count. If you change the server's `WHEEL`, update `lib/local/local_wheel.dart` and refresh the fixture.
+The offline wheel is a client copy of the server's. `test/local_wheel_test.dart` pins ids, order and text to the wheel in `test/fixtures/server_frames.jsonl`. If you change the server's `WHEEL`, update `lib/local/local_wheel.dart` and refresh the fixture.
 
 ### Run against a local server
 

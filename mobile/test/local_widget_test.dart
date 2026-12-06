@@ -82,20 +82,19 @@ void main() {
     await rig.teardown(tester);
   });
 
-  testWidgets('setup: default name, hints, no remove icon with one row', (
+  testWidgets('setup: two default rows, no remove icon, 2–8 subtitle', (
     tester,
   ) async {
     final rig = await Rig.start(tester);
     await openLocalSetup(tester);
     expect(find.text('Chơi 1 máy'), findsOneWidget);
-    expect(
-      find.text(
-        'Thêm 1–8 người theo thứ tự lượt. Chỉ có 1 người thì chơi một mình.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Thêm 2–8 người theo thứ tự lượt.'), findsOneWidget);
+    expect(find.textContaining('một mình'), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(2));
     expect(fieldText(tester, 'local_name_0'), 'Người chơi 1');
+    expect(fieldText(tester, 'local_name_1'), 'Người chơi 2');
     expect(k('local_remove_0'), findsNothing);
+    expect(k('local_remove_1'), findsNothing);
     expect(find.text('+ Thêm người'), findsOneWidget);
     expect(find.text('Bắt đầu'), findsOneWidget);
     await rig.teardown(tester);
@@ -120,11 +119,11 @@ void main() {
     addTearDown(tester.view.reset);
     final rig = await Rig.start(tester);
     await openLocalSetup(tester);
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 6; i++) {
       await tester.tap(k('local_add_player'));
       await tester.pump();
     }
-    expect(fieldText(tester, 'local_name_1'), 'Người chơi 2');
+    expect(fieldText(tester, 'local_name_2'), 'Người chơi 3');
     expect(fieldText(tester, 'local_name_7'), 'Người chơi 8');
     expect(find.text('Tối đa 8 người'), findsOneWidget);
     expect(
@@ -137,9 +136,27 @@ void main() {
     await tester.tap(k('local_remove_2'));
     await tester.pumpAndSettle();
     expect(find.text('Tối đa 8 người'), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(7));
     await tester.tap(k('local_add_player'));
     await tester.pumpAndSettle();
     expect(fieldText(tester, 'local_name_8'), 'Người chơi 3');
+    await rig.teardown(tester);
+  });
+
+  testWidgets('setup: removing down to 2 rows hides the remove icon again', (
+    tester,
+  ) async {
+    final rig = await Rig.start(tester);
+    await openLocalSetup(tester);
+    await tester.tap(k('local_add_player'));
+    await tester.pump();
+    expect(k('local_remove_0'), findsOneWidget);
+    expect(k('local_remove_2'), findsOneWidget);
+    await tester.tap(k('local_remove_1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2));
+    expect(k('local_remove_0'), findsNothing);
+    expect(k('local_remove_2'), findsNothing);
     await rig.teardown(tester);
   });
 
@@ -148,8 +165,6 @@ void main() {
   ) async {
     final rig = await Rig.start(tester);
     await openLocalSetup(tester);
-    await tester.tap(k('local_add_player'));
-    await tester.pump();
 
     await tester.enterText(k('local_name_0'), '   ');
     await tester.enterText(k('local_name_1'), 'An');
@@ -173,7 +188,7 @@ void main() {
     await rig.teardown(tester);
   });
 
-  testWidgets('one player: spin → popup → Đã xong, again and again', (
+  testWidgets('default start: 2 players, server text, no solo wording', (
     tester,
   ) async {
     final rig = await Rig.start(tester);
@@ -181,27 +196,22 @@ void main() {
     await tester.tap(k('local_start'));
     await tester.pumpAndSettle();
 
-    final soloTexts = {for (final s in localWheel) s.soloText};
-    for (var round = 0; round < 3; round++) {
-      expect(find.text('Đến lượt bạn — bấm QUAY!'), findsOneWidget);
-      expect(k('player_strip'), findsNothing, reason: 'no strip for 1 player');
-      expect(find.textContaining('Người chơi 1'), findsNothing);
-
+    final serverTexts = {for (final s in localWheel) s.challenge};
+    expect(k('player_strip'), findsOneWidget);
+    for (var round = 0; round < 4; round++) {
+      final name = 'Người chơi ${round % 2 + 1}';
+      expect(find.text('Lượt của $name'), findsOneWidget);
       await spinAndWait(tester);
-      expect(k('result_popup'), findsOneWidget);
-      expect(find.text('Thử thách của bạn'), findsOneWidget);
-      expect(find.text('Làm thử thách rồi bấm Đã xong'), findsOneWidget);
+      expect(find.text('$name vừa quay được'), findsOneWidget);
       expect(
-        soloTexts,
+        serverTexts,
         contains(tester.widget<Text>(k('result_challenge')).data),
       );
-      expect(find.textContaining('Người chơi 1'), findsNothing);
-      expect(k('waiting_confirm'), findsNothing);
-
+      expect(find.text('Thử thách của bạn'), findsNothing);
       await tester.tap(k('dismiss_button'));
       await tester.pump(const Duration(milliseconds: 50));
-      expect(k('result_popup'), findsNothing);
     }
+    expect(find.text('Đến lượt bạn — bấm QUAY!'), findsNothing);
     expect(rig.connectAttempts, 0, reason: 'fully offline');
     await rig.teardown(tester);
   });
@@ -214,7 +224,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: LocalSetupScreen(random: SeqRandom([1, 2, 3, 4]))),
     );
-    await tester.tap(k('local_add_player'));
     await tester.tap(k('local_add_player'));
     await tester.pump();
     await tester.enterText(k('local_name_0'), 'An');
@@ -232,7 +241,7 @@ void main() {
       expect(find.text('$name: làm thử thách rồi bấm Đã xong'), findsOneWidget);
       expect(
         tester.widget<Text>(k('result_challenge')).data,
-        localWheel[segment].groupText,
+        localWheel[segment].challenge,
         reason: '2+ players see the server text',
       );
       await tester.tap(k('dismiss_button'));
