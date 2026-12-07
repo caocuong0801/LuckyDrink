@@ -108,8 +108,9 @@ class LanInvite {
 
   static String _parseRoom(String raw) {
     final code = RoomClient.normalizeRoomCode(raw);
-    if (code.length != 6)
+    if (code.length != 6) {
       throw const InviteException(InviteProblem.badRoomCode);
+    }
     return code;
   }
 

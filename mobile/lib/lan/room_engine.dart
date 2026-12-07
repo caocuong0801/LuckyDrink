@@ -60,8 +60,9 @@ class Room {
   int _nextSpinId = 1;
 
   String addPlayer(String name) {
-    if (_phase != Phase.lobby)
+    if (_phase != Phase.lobby) {
       throw const RoomException(RoomError.alreadyStarted);
+    }
     if (_players.length == maxPlayers) {
       throw const RoomException(RoomError.roomFull);
     }
@@ -76,8 +77,9 @@ class Room {
     if (_players.length < 2) {
       throw const RoomException(RoomError.notEnoughPlayers);
     }
-    if (_phase != Phase.lobby)
+    if (_phase != Phase.lobby) {
       throw const RoomException(RoomError.invalidPhase);
+    }
     _phase = Phase.waitingForSpin;
     final first = _players.indexWhere((p) => p.connected);
     _currentIndex = first < 0 ? null : first;

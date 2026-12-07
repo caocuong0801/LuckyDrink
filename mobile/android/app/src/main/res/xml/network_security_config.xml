@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Wi-Fi mode uses plain ws:// to a phone on the same network. That traffic is
+  opened by dart:io, which Android's cleartext policy does not govern (the
+  Flutter engine never passes the disallow-insecure-connections flag), so nothing is
+  opened here on purpose: this file only makes the "no cleartext for system
+  HTTP stacks" policy explicit. A network security config cannot express "local
+  network only" (it takes domains or single IPs, not ranges), and opening
+  cleartext for everything would be wider than needed. The local-network-only
+  rule is enforced by the invite parser (lib/lan/invite.dart), which accepts
+  RFC 1918 IPv4 addresses only.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Wi-Fi mode talks plain ws:// to a phone on the same network. dart:io is
+	     not subject to ATS, so this is belt and braces: local networking only,
+	     never NSAllowsArbitraryLoads. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>LuckyDrink cần kết nối tới máy chủ phòng trong cùng Wi-Fi để chơi chung.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LuckyDrink dùng camera để quét mã QR vào phòng.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

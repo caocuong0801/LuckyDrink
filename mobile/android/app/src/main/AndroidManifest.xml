@@ -2,6 +2,7 @@
     <!-- Needed by release builds to reach the game server. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
+        android:networkSecurityConfig="@xml/network_security_config"
         android:label="LuckyDrink"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
