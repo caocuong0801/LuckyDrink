@@ -136,6 +136,7 @@ class HostRegistry {
     TimerFactory? timer,
     Random? random,
     this.roomCode,
+    this.onRoomClosed,
   }) : _clock = clock ?? systemClockMs,
        _timer = timer ?? Timer.new,
        _random = random ?? Random.secure();

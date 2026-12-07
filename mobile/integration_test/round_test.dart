@@ -6,8 +6,13 @@
 //   flutter test integration_test/round_test.dart -d <guest-device> \
 //     --dart-define=ROLE=guest --dart-define=NAME=Binh --dart-define=ROOM_CODE=ABC123
 //
-// Needs a server reachable at the platform default URL (see mobile/README.md)
-// or --dart-define=WS_URL=ws://<LAN-IP>:3000/ws. See tool/three_device_round.sh.
+// Two modes (--dart-define=MODE=online|wifi, default online):
+//  * online: needs a Rust server reachable at the platform default URL (see
+//    mobile/README.md) or --dart-define=WS_URL=ws://<LAN-IP>:3000/ws, and a
+//    build with --dart-define=LUCKYDRINK_ONLINE=true (online mode is hidden).
+//  * wifi: no server. The host phone creates the room; the guests enter the
+//    host's `ip:port` (ADDR) and ROOM_CODE through the manual-entry form (a QR
+//    code cannot be scanned by a test). See tool/three_device_round.sh.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:luckydrink/main.dart' as app;
@@ -17,6 +22,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 const role = String.fromEnvironment('ROLE', defaultValue: 'host');
 const name = String.fromEnvironment('NAME', defaultValue: 'An');
 const roomCode = String.fromEnvironment('ROOM_CODE');
+const mode = String.fromEnvironment('MODE', defaultValue: 'online');
+const hostAddr = String.fromEnvironment('ADDR');
+const wifi = mode == 'wifi';
 const players = int.fromEnvironment('PLAYERS', defaultValue: 3);
 const holdMs = int.fromEnvironment('HOLD_MS', defaultValue: 4000);
 
@@ -51,9 +59,15 @@ void main() {
     app.main();
     await pumpFor(tester, const Duration(seconds: 2));
 
+    if (wifi) {
+      await tester.tap(find.byKey(const ValueKey('wifi_play')));
+      await pumpFor(tester, const Duration(seconds: 1));
+    }
     await tester.enterText(find.byKey(const ValueKey('name_field')), name);
     if (role == 'host') {
-      await tester.tap(find.byKey(const ValueKey('create_room')));
+      await tester.tap(
+        find.byKey(ValueKey(wifi ? 'wifi_host' : 'create_room')),
+      );
       await waitUntil(
         tester,
         () => shown(const ValueKey('room_code_text')),
@@ -63,6 +77,23 @@ void main() {
           .widget<Text>(find.byKey(const ValueKey('room_code_text')))
           .data!;
       debugPrint('ROOM_CODE=$code');
+      if (wifi) {
+        await waitUntil(
+          tester,
+          () => shown(const ValueKey('manual_address')),
+          'host address under the QR code',
+        );
+        final text = tester
+            .widget<Text>(find.byKey(const ValueKey('manual_address')))
+            .data!;
+        // "Hoặc nhập tay: 192.168.1.5:47391 · 172.20.10.1:47391"
+        final addrs = RegExp(r'\d+\.\d+\.\d+\.\d+:\d+')
+            .allMatches(text)
+            .map((m) => m.group(0)!)
+            .join(',');
+        debugPrint('ADDR=$addrs');
+        expect(shown(const ValueKey('invite_qr')), isTrue, reason: 'QR shown');
+      }
       await waitUntil(
         tester,
         () => find.text('Người chơi $players/8').evaluate().isNotEmpty,
@@ -73,11 +104,31 @@ void main() {
       await pumpFor(tester, const Duration(seconds: 2));
       await tester.tap(find.byKey(const ValueKey('start_game')));
     } else {
-      await tester.enterText(
-        find.byKey(const ValueKey('code_field')),
-        roomCode,
-      );
-      await tester.tap(find.byKey(const ValueKey('join_room')));
+      if (wifi) {
+        await tester.tap(find.byKey(const ValueKey('wifi_join')));
+        await pumpFor(tester, const Duration(seconds: 2));
+        // No camera on a simulator (the screen opens the form by itself);
+        // with a camera, switch to manual entry.
+        if (!shown(const ValueKey('manual_address_field'))) {
+          await tester.tap(find.byKey(const ValueKey('toggle_manual')));
+          await pumpFor(tester, const Duration(milliseconds: 500));
+        }
+        await tester.enterText(
+          find.byKey(const ValueKey('manual_address_field')),
+          hostAddr,
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('manual_room_field')),
+          roomCode,
+        );
+        await tester.tap(find.byKey(const ValueKey('manual_join')));
+      } else {
+        await tester.enterText(
+          find.byKey(const ValueKey('code_field')),
+          roomCode,
+        );
+        await tester.tap(find.byKey(const ValueKey('join_room')));
+      }
       await waitUntil(
         tester,
         () => shown(const ValueKey('room_code_text')),

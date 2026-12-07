@@ -8,8 +8,19 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class LobbyScreen extends StatelessWidget {
-  const LobbyScreen({super.key, required this.controller});
+  const LobbyScreen({
+    super.key,
+    required this.controller,
+    this.invite,
+    this.inviteHint = 'Mời thêm bạn bè bằng mã phòng — cần ít nhất 2 người.',
+  });
   final AppController controller;
+
+  /// Wi-Fi host: replaces the room-code card with the QR invite.
+  final Widget? invite;
+
+  /// Shown under the player list while fewer than 2 players joined.
+  final String inviteHint;
 
   Future<void> _confirmLeave(BuildContext context) async {
     final leave = await showDialog<bool>(
@@ -62,43 +73,46 @@ class LobbyScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Palette.surface,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'Mã phòng',
-                        style: TextStyle(color: Palette.muted),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          RoomCodeChip(code: room.code, fontSize: 40),
-                          IconButton(
-                            key: const ValueKey('copy_code'),
-                            tooltip: 'Sao chép mã phòng',
-                            iconSize: 28,
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(text: room.code),
-                              );
-                              controller.showMessage('Đã sao chép mã phòng');
-                            },
-                            icon: const Icon(
-                              Icons.copy_rounded,
-                              color: Palette.cyan,
+                if (invite != null)
+                  invite!
+                else
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Palette.surface,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text(
+                          'Mã phòng',
+                          style: TextStyle(color: Palette.muted),
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            RoomCodeChip(code: room.code, fontSize: 40),
+                            IconButton(
+                              key: const ValueKey('copy_code'),
+                              tooltip: 'Sao chép mã phòng',
+                              iconSize: 28,
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  ClipboardData(text: room.code),
+                                );
+                                controller.showMessage('Đã sao chép mã phòng');
+                              },
+                              icon: const Icon(
+                                Icons.copy_rounded,
+                                color: Palette.cyan,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: 20),
                 Text(
                   'Người chơi ${room.players.length}/8',
@@ -123,12 +137,12 @@ class LobbyScreen extends StatelessWidget {
                   ),
                 ),
                 if (!enough)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      'Mời thêm bạn bè bằng mã phòng — cần ít nhất 2 người.',
+                      inviteHint,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Palette.muted),
+                      style: const TextStyle(color: Palette.muted),
                     ),
                   ),
                 if (amHost)

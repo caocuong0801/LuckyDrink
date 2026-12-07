@@ -32,8 +32,14 @@ class Rig {
         throw StateError('network is off');
       },
     );
-    rig.controller = AppController(client: client, settings: Settings(prefs));
-    await tester.pumpWidget(LuckyDrinkApp(controller: rig.controller));
+    rig.controller = AppController(
+      client: client,
+      settings: Settings(prefs),
+      onlineEnabled: true, // the online mode is hidden by default (CKH-16)
+    );
+    await tester.pumpWidget(
+      LuckyDrinkApp(controller: rig.controller, showOnline: true),
+    );
     if (savedSession != null) {
       await rig.controller.start();
       await tester.pump();
@@ -50,6 +56,8 @@ class Rig {
 Finder k(String key) => find.byKey(ValueKey(key));
 
 Future<void> openLocalSetup(WidgetTester tester) async {
+  // The online Home (showOnline: true) now also has the Wi-Fi button.
+  await tester.ensureVisible(k('local_play'));
   await tester.tap(k('local_play'));
   await tester.pumpAndSettle();
 }

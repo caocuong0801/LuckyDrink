@@ -40,8 +40,14 @@ class Rig {
         return t;
       },
     );
-    rig.controller = AppController(client: client, settings: Settings(prefs));
-    await tester.pumpWidget(LuckyDrinkApp(controller: rig.controller));
+    rig.controller = AppController(
+      client: client,
+      settings: Settings(prefs),
+      onlineEnabled: true, // the online mode is hidden by default (CKH-16)
+    );
+    await tester.pumpWidget(
+      LuckyDrinkApp(controller: rig.controller, showOnline: true),
+    );
     return rig;
   }
 

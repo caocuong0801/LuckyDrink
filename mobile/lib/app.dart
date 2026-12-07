@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'config/features.dart';
 import 'net/protocol.dart';
 import 'net/room_client.dart';
 import 'state/app_controller.dart';
@@ -9,8 +10,13 @@ import 'ui/lobby_screen.dart';
 import 'ui/theme.dart';
 
 class LuckyDrinkApp extends StatelessWidget {
-  const LuckyDrinkApp({super.key, required this.controller});
+  const LuckyDrinkApp({
+    super.key,
+    required this.controller,
+    this.showOnline = kOnlineModeEnabled,
+  });
   final AppController controller;
+  final bool showOnline;
 
   @override
   Widget build(BuildContext context) {
@@ -18,14 +24,19 @@ class LuckyDrinkApp extends StatelessWidget {
       title: 'LuckyDrink',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
-      home: AppRoot(controller: controller),
+      home: AppRoot(controller: controller, showOnline: showOnline),
     );
   }
 }
 
 class AppRoot extends StatefulWidget {
-  const AppRoot({super.key, required this.controller});
+  const AppRoot({
+    super.key,
+    required this.controller,
+    this.showOnline = kOnlineModeEnabled,
+  });
   final AppController controller;
+  final bool showOnline;
 
   @override
   State<AppRoot> createState() => _AppRootState();
@@ -73,7 +84,10 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
         if (room == null) {
           screen = state.session != null
               ? _ConnectingScreen(onCancel: widget.controller.leave)
-              : HomeScreen(controller: widget.controller);
+              : HomeScreen(
+                  controller: widget.controller,
+                  showOnline: widget.showOnline,
+                );
         } else if (room.phase == Phase.lobby) {
           screen = LobbyScreen(controller: widget.controller);
         } else {

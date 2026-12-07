@@ -5,16 +5,23 @@
 #   tool/three_device_round.sh <host-device> <guest-device-1> <guest-device-2> [logdir]
 #
 # Device ids come from `flutter devices` (e.g. a simulator UDID, emulator-5554).
-# A server must already be running and reachable from every device at its
-# platform default URL (README). Optional env: WS_URL=ws://<LAN-IP>:3000/ws
+# MODE=online (default): a Rust server must already be running and reachable
+#   from every device at its platform default URL (README). Optional env:
+#   WS_URL=ws://<LAN-IP>:3000/ws
+# MODE=wifi: no server. The host device runs the in-app server; the guests type
+#   its ip:port. Optional env: ADDR=<ip:port> to force the address the guests use
+#   (default: the first address the host shows under its QR code, e.g. a Mac LAN
+#   IP for simulators, or 10.0.2.2:47391 for an Android emulator guest).
 set -u
 HOST=${1:?host device}; G1=${2:?guest 1 device}; G2=${3:?guest 2 device}
 OUT=${4:-/tmp/luckydrink-round}
 mkdir -p "$OUT"
 cd "$(dirname "$0")/.."
 
-DEFINES=()
+MODE=${MODE:-online}
+DEFINES=("--dart-define=MODE=$MODE")
 [ -n "${WS_URL:-}" ] && DEFINES+=("--dart-define=WS_URL=$WS_URL")
+[ "$MODE" = online ] && DEFINES+=("--dart-define=LUCKYDRINK_ONLINE=true")
 
 shot() { # device label
   local dev=$1 label=$2
@@ -28,9 +35,10 @@ shot() { # device label
 }
 shot_all() { shot "$HOST" "$1"; shot "$G1" "$1"; shot "$G2" "$1"; }
 
-run() { # device role name [code]
+run() { # device role name [code] [addr]
   flutter test integration_test/round_test.dart -d "$1" \
     --dart-define=ROLE="$2" --dart-define=NAME="$3" --dart-define=ROOM_CODE="${4:-}" \
+    --dart-define=ADDR="${5:-}" \
     ${DEFINES[@]+"${DEFINES[@]}"} > "$OUT/$3.log" 2>&1
 }
 
@@ -42,10 +50,20 @@ for _ in $(seq 1 300); do
 done
 [ -z "$CODE" ] && { echo "host never created a room"; tail -20 "$OUT/An.log"; kill $HP 2>/dev/null; exit 1; }
 echo "room code: $CODE"
+ADDR_ARG=""
+if [ "$MODE" = wifi ]; then
+  for _ in $(seq 1 60); do
+    ADDRS=$(grep -o 'ADDR=[0-9.:,]*' "$OUT/An.log" 2>/dev/null | head -1 | cut -d= -f2)
+    [ -n "$ADDRS" ] && break; sleep 1
+  done
+  ADDR_ARG=${ADDR:-${ADDRS%%,*}}
+  [ -z "$ADDR_ARG" ] && { echo "host shows no address"; kill $HP 2>/dev/null; exit 1; }
+  echo "host address used by guests: $ADDR_ARG"
+fi
 
-run "$G1" guest Binh "$CODE" & P1=$!
+run "$G1" guest Binh "$CODE" "$ADDR_ARG" & P1=$!
 for _ in $(seq 1 300); do grep -q 'JOINED' "$OUT/Binh.log" 2>/dev/null && break; sleep 2; done
-run "$G2" guest Chi "$CODE" & P2=$!
+run "$G2" guest Chi "$CODE" "$ADDR_ARG" & P2=$!
 
 # Screenshot all devices at lobby-full and at each popup.
 lobby=0; r1=0; r2=0; r3=0

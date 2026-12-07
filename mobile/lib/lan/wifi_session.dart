@@ -179,11 +179,14 @@ class HostSession extends ChangeNotifier implements WifiSession {
   @override
   Future<void> leave() async {
     final code = roomCode;
+    // Detach this phone's own client first (its generation is bumped before
+    // the first await), so the `room_closed` frame meant for the guests does
+    // not also pop the "room ended" screen on the host's phone.
+    final left = client.leave();
     if (code != null) {
-      // Guests are told first; then this phone goes home.
       server.registry.closeRoom(code, RoomClosedReason.hostEnded);
     }
-    await client.leave();
+    await left;
     await _release();
   }
 

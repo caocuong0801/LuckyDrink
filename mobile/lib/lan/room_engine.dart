@@ -100,7 +100,7 @@ class Room {
       spinId: _nextSpinId,
       spinnerId: actorId,
       segmentId: segment.id,
-      challenge: segment.groupText,
+      challenge: segment.challenge,
     );
     _nextSpinId++;
     _phase = Phase.resultOpen;
@@ -170,7 +170,7 @@ class Room {
     result: _result,
     wheel: [
       for (final s in localWheel)
-        WheelSegment(id: s.id, challenge: s.groupText),
+        WheelSegment(id: s.id, challenge: s.challenge),
     ],
     grace: _grace,
   );
