@@ -13,8 +13,15 @@ import 'widgets.dart';
 import 'wheel.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.controller});
+  const GameScreen({
+    super.key,
+    required this.controller,
+    this.lockSpin = false,
+  });
   final AppController controller;
+
+  /// Wi-Fi mode: the host is absent, so nobody can spin until it is back.
+  final bool lockSpin;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -199,6 +206,7 @@ class _GameScreenState extends State<GameScreen>
         state.isMyTurn &&
         room.phase == Phase.waitingForSpin &&
         !_spinTapped &&
+        !widget.lockSpin &&
         room.grace == null;
 
     return PopScope(

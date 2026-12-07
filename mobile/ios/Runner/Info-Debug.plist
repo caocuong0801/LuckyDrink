@@ -12,7 +12,9 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>LuckyDrink connects to the game server on your local network during development.</string>
+	<string>LuckyDrink cần kết nối tới máy chủ phòng trong cùng Wi-Fi để chơi chung.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>LuckyDrink dùng camera để quét mã QR vào phòng.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

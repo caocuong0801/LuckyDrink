@@ -72,7 +72,55 @@ Home has a **Chơi 1 máy** button that works with no server and no network: the
 
 The offline wheel is a client copy of the server's. `test/local_wheel_test.dart` pins ids, order and text to the wheel in `test/fixtures/server_frames.jsonl`. If you change the server's `WHEEL`, update `lib/local/local_wheel.dart` and refresh the fixture.
 
-### Run against a local server
+### Chơi chung Wi-Fi (one phone hosts, the others scan a QR code)
+
+Home has two buttons: **Chơi chung Wi-Fi** and **Chơi 1 máy**. In Wi-Fi mode one phone is the **host**: it runs the room server inside the app and plays as player 1. The others tap **Vào phòng bằng mã QR** and scan the code on the host's screen. Everybody on the same Wi-Fi (or on the host's hotspot) can play; no Internet, no computer, no server. iPhone and Android can share a room. Rules are the same as online (2–8 players, join order, only the current player spins, the popup shows everywhere and only the spinner closes it).
+
+How it works (`mobile/lib/lan/`):
+
+| File | What |
+| --- | --- |
+| `room_engine.dart` | 1:1 Dart port of `src/room.rs` (same phases, errors, turn order, 12-segment wheel). Only difference: `transferHost` is `false`, so `host_id` never moves. |
+| `host_registry.dart` | Port of `Registry` in `src/server.rs`: rotating reconnect tokens, one live socket per player, 20 s grace. Wi-Fi-only: host-away handling and `room_closed`. |
+| `host_server.dart` | `dart:io` `HttpServer` on `0.0.0.0:47391` (then `47392–47399`, then any port) upgrading `/ws`. Pings every 5 s; a silent peer is dropped in 5–10 s and enters the normal grace path. `create_room` is accepted from this phone only. |
+| `invite.dart` | QR text `luckydrink://join?v=1&room=K7Q2XM&addr=192.168.1.23:47391&addr=172.20.10.1:47391` and the manual-entry form share one parser. Only private IPv4 (RFC 1918) is accepted, so a typed `ws://` can never leave the LAN. |
+| `lan_address.dart` | Host addresses: private IPv4 of every non-cellular, non-VPN interface; iOS also always offers the Personal Hotspot address `172.20.10.1`. All of them go in the QR code and the list refreshes every 2 s. |
+| `lan_connector.dart` | Guest tries every address in parallel for 5 s, retrying every second (iOS answers "refused" while the Local Network dialog is up). |
+| `wifi_session.dart` | Host/guest session: lifecycle, keep-screen-on (`wakelock_plus`), error texts. |
+
+Contract v1 is unchanged: the host sends the same `session`, `room_state` and `error` frames, so `RoomClient` and the Lobby/Game screens are reused. One Wi-Fi-only extension: `{"type":"room_closed","reason":"host_ended"|"host_lost"}`. The Rust server never sends it and the old client ignores unknown types, so online mode is unaffected.
+
+Host leaves or disappears (Game Designer's rules):
+
+- Host leaves on purpose → every guest sees "Chủ phòng đã kết thúc phòng".
+- Host app goes to the background (Android and iOS alike, `paused` only; Control Center and calls are `inactive` and ignored) → guests see "Chủ phòng đang mất kết nối, N giây" and QUAY is locked. Back within 20 s: the same game continues (the listening socket is re-opened on the same port if iOS took it). Otherwise "Phòng đã kết thúc vì mất chủ phòng".
+- Server dead (crash, host lost Wi-Fi): guests count 20 s themselves, then show the same message. There is no host hand-over and no room recovery.
+- A guest dropping keeps the slot for 20 s exactly as online. As in the Rust server, a player who is offline when their turn arrives is skipped immediately (the difference from the brief is tracked as CKH-17).
+
+Release builds: `dart:io` sockets are not blocked by ATS or Android's cleartext policy (the engine never passes `--disallow-insecure-connections`), so plain `ws://` works in release. What release builds needed was iOS permission text: `NSLocalNetworkUsageDescription`, `NSCameraUsageDescription` and `NSAppTransportSecurity > NSAllowsLocalNetworking` (never `NSAllowsArbitraryLoads`) in `ios/Runner/Info.plist`. Android adds `res/xml/network_security_config.xml` with cleartext **not** opened for any domain (a network security config cannot express "local network only"; the invite parser enforces it). The `INTERNET` and `CAMERA` permissions are merged from the manifest/plugins. If `targetSdk` is ever raised to 37, add `ACCESS_LOCAL_NETWORK`.
+
+iOS Local Network permission has no API, so `ios/Runner/LocalNetworkChannel.swift` (channel `luckydrink/local_network`) does two things: `prompt` connects a UDP socket to a LAN address when the Wi-Fi screen opens (shows the dialog early, sends no packet), and `probe` opens an `NWConnection` after a failed join and reports `localNetworkDenied` so the guest sees "Chưa cho phép tìm thiết bị trong mạng nội bộ…" instead of the generic network message. Only iOS *guests* are asked; hosts that only accept connections are not.
+
+Try it without phones:
+
+```bash
+cd mobile
+flutter pub get
+# headless host on this Mac: prints ROOM_CODE and ADDR lines, plays as "Mac"
+dart run tool/wifi_host.dart --min 2
+# join from an emulator/simulator through the manual-entry form (Vào phòng bằng mã QR > Nhập tay):
+#   Android emulator -> 10.0.2.2:47391      iOS simulator / real phone -> the Mac's LAN IP:47391
+# or play a whole 3-device round through the UI (host + 2 guests):
+MODE=wifi tool/three_device_round.sh <host-device> <guest-1> <guest-2> <logdir>
+```
+
+Hotspot: the host turns the hotspot on and the guests join it (a host on iOS lists `172.20.10.1`). If a café Wi-Fi isolates devices from each other, the join fails with the "Không kết nối được tới chủ phòng…" message; use the host's hotspot instead.
+
+The online mode (Rust server) is hidden, not removed: `lib/config/features.dart` has `kOnlineModeEnabled` (default `false`). Build or run with `--dart-define=LUCKYDRINK_ONLINE=true` (or flip the default) to bring back "Tạo phòng / Vào phòng" and the **Máy chủ** setting. `AppController.start()` only resumes a saved online session when the flag is on.
+
+### Run against a local server (online mode)
+
+Online mode is hidden by default; add `--dart-define=LUCKYDRINK_ONLINE=true` to every command below.
 
 Start the server first (`cargo run --bin luckydrink-server`, listens on `0.0.0.0:3000`). The app picks a default endpoint per platform and you can change it on the Home screen under **Máy chủ** (saved on the device):
 
@@ -100,28 +148,30 @@ flutter run -d <simulator-UDID>         # UDID from `flutter devices`
 
 ```bash
 ipconfig getifaddr en0                  # e.g. 192.168.1.20
-flutter run -d <device> --dart-define=WS_URL=ws://192.168.1.20:3000/ws
+flutter run -d <device> --dart-define=LUCKYDRINK_ONLINE=true --dart-define=WS_URL=ws://192.168.1.20:3000/ws
 ```
 
 On iOS, accept the "Local Network" prompt the first time. If the connection times out, check the macOS firewall allows `luckydrink-server` on port 3000. Run the app on two or three devices/simulators at once to play: one creates a room and shares the 6-character code, the others join, the host presses **Bắt đầu**.
 
-### Cleartext `ws://` is debug-only
+### Cleartext `ws://`
 
-The server speaks plain `ws://` for now, so debug builds allow it and release builds do not:
+Online mode talks plain `ws://` to the Rust server and Wi-Fi mode talks plain `ws://` inside the LAN. `dart:io` sockets are not subject to ATS or Android's cleartext policy, so release builds can do both (verified on an Android emulator: a release APK joined a Wi-Fi host over `ws://`; a real-LAN check with release builds on real phones is still open). The settings below only affect system HTTP stacks and the permission prompts; see the Wi-Fi section for what release builds actually need. What the manifests/plists look like:
 
 - Android: `usesCleartextTraffic="true"` is only in `mobile/android/app/src/debug/` and `src/profile/` manifests. `src/main/` only has `INTERNET`.
-- iOS: only the Runner **Debug** build configuration uses `ios/Runner/Info-Debug.plist` (ATS exception plus `NSLocalNetworkUsageDescription`). Release/Profile use `Info.plist`, which has no exception.
+- Android: `src/main/res/xml/network_security_config.xml` keeps cleartext closed for every domain.
+- iOS: only the Runner **Debug** build configuration uses `ios/Runner/Info-Debug.plist` (also `NSAllowsArbitraryLoads`, for a dev server on any host). Release/Profile use `Info.plist`, which only has `NSAllowsLocalNetworking`.
 
-Verified on build artifacts: `flutter build apk --release` then `aapt dump xmltree build/app/outputs/flutter-apk/app-release.apk AndroidManifest.xml | grep -i cleartext` prints nothing, and `flutter build ios --release --no-codesign` then `plutil -p build/ios/iphoneos/Runner.app/Info.plist | grep -i NSAllows` prints nothing. Shipping needs `wss://` first (TLS and public deployment are out of MVP scope).
+Check on build artifacts: `flutter build apk --release` then `aapt dump xmltree build/app/outputs/flutter-apk/app-release.apk AndroidManifest.xml | grep -i cleartext` prints nothing, and `flutter build ios --release --no-codesign` then `plutil -p build/ios/iphoneos/Runner.app/Info.plist | grep -i NSAllows` prints only `NSAllowsLocalNetworking`. Putting the online mode on the public Internet needs `wss://` first (TLS and public deployment are out of MVP scope).
 
 ### Test the client
 
 ```bash
 cd mobile
 flutter analyze
-flutter test                            # unit + widget tests (incl. offline mode), no server needed
+flutter test                            # unit + widget tests (offline and Wi-Fi mode), no server needed
+                                        # includes 3 real RoomClients against the in-app Dart host (~25 s)
 
-# Same suite plus 3 real clients against a running server (~30 s):
+# The same 3-client suite also against the Rust server (~25 s more):
 LUCKYDRINK_E2E_URL=ws://127.0.0.1:3000/ws flutter test test/e2e_server_test.dart
 
 # Headless 3-player round with the bot (one terminal per player):
@@ -131,10 +181,11 @@ dart run tool/bot.dart --name Chi --join <CODE> --rounds 2
 
 # UI-driven round on three real devices/simulators (drives the app with
 # integration_test and screenshots each popup into <logdir>):
-tool/three_device_round.sh <host-device> <guest-device-1> <guest-device-2> <logdir>
+tool/three_device_round.sh <host-device> <guest-device-1> <guest-device-2> <logdir>              # online (needs the Rust server)
+MODE=wifi tool/three_device_round.sh <host-device> <guest-device-1> <guest-device-2> <logdir>    # Wi-Fi mode, no server
 ```
 
-`test/fixtures/server_frames.jsonl` holds frames captured from the real server and is parsed by `test/protocol_test.dart`.
+`test/fixtures/server_frames.jsonl` holds frames captured from the real server. `test/protocol_test.dart` parses them and `test/lan/frames_test.dart` checks that the Dart host emits frames with the same keys and the same wheel. `test/lan/` ports `room_flow.rs`, `protocol_flow.rs` and `heartbeat.rs` (grace and host-absence timing runs on `fake_async`).
 
 ## Verify
 

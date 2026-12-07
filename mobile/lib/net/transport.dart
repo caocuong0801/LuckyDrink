@@ -12,13 +12,18 @@ abstract class SocketTransport {
 typedef Connector = Future<SocketTransport> Function(Uri url);
 
 class IoSocketTransport implements SocketTransport {
-  IoSocketTransport._(this._socket) {
+  IoSocketTransport._(this._socket, Duration pingInterval) {
     // Detect half-open connections (Wi-Fi switch, sleeping phone) in ~10 s.
-    _socket.pingInterval = const Duration(seconds: 5);
+    _socket.pingInterval = pingInterval;
   }
 
-  static Future<SocketTransport> connect(Uri url) async =>
-      IoSocketTransport._(await WebSocket.connect(url.toString()));
+  static Future<SocketTransport> connect(
+    Uri url, {
+    Duration pingInterval = const Duration(seconds: 5),
+  }) async => IoSocketTransport._(
+    await WebSocket.connect(url.toString()),
+    pingInterval,
+  );
 
   final WebSocket _socket;
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../config/features.dart';
 import '../net/protocol.dart';
 import '../net/room_client.dart';
 import 'settings.dart';
@@ -29,13 +30,25 @@ String friendlyError(ClientError error) => switch (error.code) {
 
 /// Bridges the pure-Dart [RoomClient] to Flutter widgets.
 class AppController extends ChangeNotifier {
-  AppController({required this.client, required this.settings}) {
+  AppController({
+    required this.client,
+    required this.settings,
+    this.onLeave,
+    this.onlineEnabled = kOnlineModeEnabled,
+  }) {
     _stateSub = client.states.listen((_) => notifyListeners());
     _errorSub = client.errors.listen((e) => _notify(friendlyError(e)));
   }
 
   final RoomClient client;
   final Settings settings;
+
+  /// When false (default) the saved online session is not resumed at launch:
+  /// the online mode is hidden and must not reconnect by itself.
+  final bool onlineEnabled;
+
+  /// Wi-Fi mode replaces "leave" (the host must end the room for everybody).
+  final Future<void> Function()? onLeave;
 
   late final StreamSubscription<ClientState> _stateSub;
   late final StreamSubscription<ClientError> _errorSub;
@@ -48,7 +61,9 @@ class AppController extends ChangeNotifier {
   Notice? get notice => _notice;
   int _noticeCounter = 0;
 
-  Future<void> start() => client.tryResume();
+  Future<void> start() async {
+    if (onlineEnabled) await client.tryResume();
+  }
 
   Future<void> createRoom(String name) =>
       _guarded(name, () => client.createRoom(name.trim()));
@@ -91,7 +106,7 @@ class AppController extends ChangeNotifier {
   void startGame() => client.startGame();
   void spin() => client.spin();
   void dismissResult() => client.dismissResult();
-  Future<void> leave() => client.leave();
+  Future<void> leave() => onLeave != null ? onLeave!() : client.leave();
   void onAppResumed() => client.onAppResumed();
 
   void showMessage(String message) => _notify(message);
