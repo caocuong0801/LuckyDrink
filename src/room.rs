@@ -97,54 +97,41 @@ struct Segment {
     challenge: &'static str,
 }
 
-const WHEEL: [Segment; 12] = [
+/// Number of wheel segments; the server picks uniformly among them.
+pub const WHEEL_SIZE: usize = 8;
+
+const WHEEL: [Segment; WHEEL_SIZE] = [
     Segment {
-        id: "small_sip",
-        challenge: "Uống 1 ngụm nhỏ",
+        id: "drink_1",
+        challenge: "Uống 1 ly",
     },
     Segment {
-        id: "choose_sip",
-        challenge: "Chọn một người uống 1 ngụm nhỏ",
+        id: "drink_half",
+        challenge: "Uống nửa ly",
     },
     Segment {
-        id: "table_sip",
-        challenge: "Cả bàn uống 1 ngụm nhỏ",
+        id: "drink_2",
+        challenge: "Uống 2 ly",
     },
     Segment {
-        id: "switch_seats",
-        challenge: "Đổi chỗ với người bên phải",
+        id: "left_drinks",
+        challenge: "Bên trái uống",
     },
     Segment {
-        id: "embarrassing_story",
-        challenge: "Kể một chuyện xấu hổ trong 15 giây",
+        id: "right_drinks",
+        challenge: "Bên phải uống",
     },
     Segment {
-        id: "praise_someone",
-        challenge: "Nói lời khen thật lòng với một người",
+        id: "choose_drinker",
+        challenge: "Chỉ định người uống",
     },
     Segment {
-        id: "animal_imitation",
-        challenge: "Bắt chước một con vật, cả bàn đoán",
+        id: "all_drink",
+        challenge: "Tất cả cùng uống",
     },
     Segment {
-        id: "sing_a_line",
-        challenge: "Hát 1 câu của bài bất kỳ",
-    },
-    Segment {
-        id: "group_photo_pose",
-        challenge: "Tạo dáng ảnh nhóm trong 5 giây",
-    },
-    Segment {
-        id: "fun_rule",
-        challenge: "Đặt một luật vui cho 1 vòng kế tiếp",
-    },
-    Segment {
-        id: "skip_challenge",
-        challenge: "Miễn thử thách — lượt vẫn theo thứ tự",
-    },
-    Segment {
-        id: "water_break",
-        challenge: "Uống nước / nghỉ 1 lượt",
+        id: "skip_turn",
+        challenge: "Qua lượt",
     },
 ];
 

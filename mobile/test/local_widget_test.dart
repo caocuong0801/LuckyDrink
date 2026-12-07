@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luckydrink/app.dart';
-import 'package:luckydrink/local/local_wheel.dart';
 import 'package:luckydrink/net/credentials.dart';
 import 'package:luckydrink/net/protocol.dart';
 import 'package:luckydrink/net/room_client.dart';
@@ -204,17 +203,13 @@ void main() {
     await tester.tap(k('local_start'));
     await tester.pumpAndSettle();
 
-    final serverTexts = {for (final s in localWheel) s.challenge};
     expect(k('player_strip'), findsOneWidget);
     for (var round = 0; round < 4; round++) {
       final name = 'Người chơi ${round % 2 + 1}';
       expect(find.text('Lượt của $name'), findsOneWidget);
       await spinAndWait(tester);
-      expect(find.text('$name vừa quay được'), findsOneWidget);
-      expect(
-        serverTexts,
-        contains(tester.widget<Text>(k('result_challenge')).data),
-      );
+      expect(find.text('$name quay được'), findsOneWidget);
+      expect(tester.widget<Text>(k('result_challenge')).data, isNotEmpty);
       expect(find.text('Thử thách của bạn'), findsNothing);
       await tester.tap(k('dismiss_button'));
       await tester.pump(const Duration(milliseconds: 50));
@@ -241,16 +236,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(k('player_strip'), findsOneWidget);
-    final expectedSeq = [('An', 1), ('Bình', 2), ('Chi', 3), ('An', 4)];
-    for (final (name, segment) in expectedSeq) {
+    // Segments 1..4 are: nửa ly, 2 ly, bên trái, bên phải.
+    final expectedSeq = [
+      ('An', 'An uống nửa ly'),
+      ('Bình', 'Bình uống 2 ly'),
+      ('Chi', 'Bình uống'),
+      ('An', 'Bình uống'),
+    ];
+    for (final (name, title) in expectedSeq) {
       expect(find.text('Lượt của $name'), findsOneWidget);
       await spinAndWait(tester);
-      expect(find.text('$name vừa quay được'), findsOneWidget);
+      expect(find.text('$name quay được'), findsOneWidget);
       expect(find.text('$name: làm thử thách rồi bấm Đã xong'), findsOneWidget);
       expect(
         tester.widget<Text>(k('result_challenge')).data,
-        localWheel[segment].challenge,
-        reason: '2+ players see the server text',
+        title,
+        reason: 'popup title is built from the segment and the seating order',
       );
       await tester.tap(k('dismiss_button'));
       await tester.pump(const Duration(milliseconds: 50));

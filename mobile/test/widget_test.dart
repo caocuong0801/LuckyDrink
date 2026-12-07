@@ -254,7 +254,7 @@ void main() {
           phase: 'result_open',
           players: _two,
           current: 'player-1',
-          result: resultJson(4, 'player-1', 'water_break'),
+          result: resultJson(4, 'player-1', 'skip_turn'),
         ),
       );
       expect(find.byKey(const ValueKey('result_popup')), findsOneWidget);

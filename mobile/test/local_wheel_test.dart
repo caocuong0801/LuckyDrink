@@ -20,12 +20,12 @@ void main() {
     throw StateError('fixture has no room_state with a wheel');
   }();
 
-  test('server fixture has the 12-segment wheel', () {
-    expect(serverWheel, hasLength(12));
+  test('server fixture has the 8-segment wheel', () {
+    expect(serverWheel, hasLength(8));
   });
 
-  test('offline wheel has exactly 12 segments', () {
-    expect(localWheel, hasLength(12));
+  test('offline wheel has exactly 8 segments', () {
+    expect(localWheel, hasLength(8));
   });
 
   test('ids and order match the server, one by one', () {
@@ -53,7 +53,7 @@ void main() {
   });
 
   test('widget wheel carries the server segments unchanged', () {
-    expect(localWheelSegments, hasLength(12));
+    expect(localWheelSegments, hasLength(8));
     for (var i = 0; i < serverWheel.length; i++) {
       expect(localWheelSegments[i].id, serverWheel[i].id);
       expect(localWheelSegments[i].challenge, serverWheel[i].challenge);

@@ -1,28 +1,61 @@
 import 'dart:math' as math;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../net/protocol.dart';
 import 'theme.dart';
 
-/// Short wheel labels keyed by the server's stable `segment_id`. Unknown ids
-/// fall back to the server's own challenge text.
-const _shortLabels = {
-  'small_sip': 'Uống 1\nngụm nhỏ',
-  'choose_sip': 'Chọn người\nuống 1 ngụm',
-  'table_sip': 'Cả bàn\nuống 1 ngụm',
-  'switch_seats': 'Đổi chỗ\nbên phải',
-  'embarrassing_story': 'Kể chuyện\nxấu hổ',
-  'praise_someone': 'Khen thật\nlòng',
-  'animal_imitation': 'Bắt chước\ncon vật',
-  'sing_a_line': 'Hát\n1 câu',
-  'group_photo_pose': 'Tạo dáng\nảnh nhóm',
-  'fun_rule': 'Luật vui\n1 vòng',
-  'skip_challenge': 'Miễn\nthử thách',
-  'water_break': 'Uống nước\n/ nghỉ',
+/// Per-segment look, keyed by the server's stable `segment_id` (CKH-18):
+/// text on the slice (max 2 lines, never a player name), fill colour and the
+/// icon in `assets/wheel/icons/`. Unknown ids fall back to the server's own
+/// challenge text on a neutral slice with no icon.
+class WheelStyle {
+  const WheelStyle(this.label, this.color, this.icon);
+  final String label;
+  final Color color;
+  final String icon;
+}
+
+const wheelStyles = <String, WheelStyle>{
+  'drink_1': WheelStyle('Uống 1 ly', Color(0xFFFF7A1A), 'slot_1_uong_1_ly'),
+  'drink_half': WheelStyle(
+    'Uống\nnửa ly',
+    Color(0xFFFFD60A),
+    'slot_2_uong_nua_ly',
+  ),
+  'drink_2': WheelStyle('Uống 2 ly', Color(0xFFFF5470), 'slot_3_uong_2_ly'),
+  'left_drinks': WheelStyle(
+    'Bên trái\nuống',
+    Color(0xFF2EC4B6),
+    'slot_4_ben_trai_uong',
+  ),
+  'right_drinks': WheelStyle(
+    'Bên phải\nuống',
+    Color(0xFF4D8BFF),
+    'slot_5_ben_phai_uong',
+  ),
+  'choose_drinker': WheelStyle(
+    'Chỉ định\nngười uống',
+    Color(0xFF3DDC84),
+    'slot_6_chi_dinh_nguoi_uong',
+  ),
+  'all_drink': WheelStyle(
+    'Tất cả\ncùng uống',
+    Color(0xFFF15BB5),
+    'slot_7_tat_ca_cung_uong',
+  ),
+  'skip_turn': WheelStyle('Qua lượt', Color(0xFFA8E063), 'slot_8_qua_luot'),
 };
 
-String wheelLabel(WheelSegment s) => _shortLabels[s.id] ?? s.challenge;
+String wheelLabel(WheelSegment s) => wheelStyles[s.id]?.label ?? s.challenge;
+
+Color _fillFor(WheelSegment s, int i) =>
+    wheelStyles[s.id]?.color ?? (i.isEven ? Palette.surface : Palette.slate);
+
+/// Where on the wheel (fractions of the radius) the icon and the label sit.
+const _iconRadius = 0.32;
+const _labelRadius = 0.66;
 
 /// Wheel rotation (radians, clockwise) that puts segment [index] under the
 /// fixed pointer at 12 o'clock.
@@ -62,8 +95,28 @@ class WheelView extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Padding(
-              padding: const EdgeInsets.only(top: 18),
-              child: CustomPaint(painter: _WheelPainter(segments, angle)),
+              padding: const EdgeInsets.only(top: 30),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = constraints.biggest;
+                  final geometry = _Geometry(size);
+                  final slice = 2 * math.pi / math.max(segments.length, 1);
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _WheelPainter(segments, angle),
+                        ),
+                      ),
+                      // Icons stay upright while the wheel turns, so they are
+                      // placed by angle instead of rotating with the canvas.
+                      for (var i = 0; i < segments.length; i++)
+                        if (wheelStyles[segments[i].id] case final style?)
+                          _icon(geometry, style, -math.pi / 2 + i * slice),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
           const _Pointer(),
@@ -71,6 +124,33 @@ class WheelView extends StatelessWidget {
       ),
     );
   }
+
+  Widget _icon(_Geometry g, WheelStyle style, double mid) {
+    final side = math.max(28.0, math.min(32.0, g.radius * 0.18));
+    final at =
+        g.center + Offset.fromDirection(mid + angle, g.radius * _iconRadius);
+    return Positioned(
+      left: at.dx - side / 2,
+      top: at.dy - side / 2,
+      width: side,
+      height: side,
+      child: ExcludeSemantics(
+        child: SvgPicture.asset(
+          'assets/wheel/icons/${style.icon}.svg',
+          width: side,
+          height: side,
+        ),
+      ),
+    );
+  }
+}
+
+class _Geometry {
+  _Geometry(Size size)
+    : center = Offset(size.width / 2, size.height / 2),
+      radius = math.min(size.width, size.height) / 2 - 3;
+  final Offset center;
+  final double radius;
 }
 
 class _Pointer extends StatelessWidget {
@@ -78,8 +158,8 @@ class _Pointer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-    width: 40,
-    height: 50,
+    width: 44,
+    height: 54,
     child: CustomPaint(painter: _PointerPainter()),
   );
 }
@@ -90,15 +170,15 @@ class _PointerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
-      ..moveTo(2, 2)
-      ..lineTo(size.width - 2, 2)
-      ..lineTo(size.width / 2, size.height - 2)
+      ..moveTo(3, 3)
+      ..lineTo(size.width - 3, 3)
+      ..lineTo(size.width / 2, size.height - 3)
       ..close();
     canvas.drawPath(path, Paint()..color = Palette.coral);
     canvas.drawPath(
       path,
       Paint()
-        ..color = Palette.navy
+        ..color = Palette.text
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeJoin = StrokeJoin.round,
@@ -118,10 +198,13 @@ class _WheelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final count = segments.length;
     if (count == 0) return;
-    final radius = math.min(size.width, size.height) / 2 - 3;
-    final center = Offset(size.width / 2, size.height / 2);
+    final g = _Geometry(size);
+    final radius = g.radius;
+    final center = g.center;
     final slice = 2 * math.pi / count;
     final rect = Rect.fromCircle(center: center, radius: radius);
+    // 13 px on an iPhone SE (radius ~160), a little bigger on large phones.
+    final fontSize = (radius / 12).clamp(13.0, 16.0);
 
     canvas.save();
     canvas.translate(center.dx, center.dy);
@@ -131,9 +214,13 @@ class _WheelPainter extends CustomPainter {
     for (var i = 0; i < count; i++) {
       // Slice i is centred i slices clockwise from 12 o'clock (-90°).
       final mid = -math.pi / 2 + i * slice;
-      final fill = Paint()
-        ..color = i.isEven ? Palette.surface : const Color(0xFF2A3A5E);
-      canvas.drawArc(rect, mid - slice / 2, slice, true, fill);
+      canvas.drawArc(
+        rect,
+        mid - slice / 2,
+        slice,
+        true,
+        Paint()..color = _fillFor(segments[i], i),
+      );
       canvas.drawArc(
         rect,
         mid - slice / 2,
@@ -142,16 +229,16 @@ class _WheelPainter extends CustomPainter {
         Paint()
           ..color = Palette.navy
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3,
+          ..strokeWidth = 2.5,
       );
 
       final painter = TextPainter(
         text: TextSpan(
           text: wheelLabel(segments[i]),
           style: TextStyle(
-            color: Palette.text,
-            fontSize: radius / 14,
-            fontWeight: FontWeight.w700,
+            color: Palette.navy,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w800,
             height: 1.1,
           ),
         ),
@@ -159,25 +246,46 @@ class _WheelPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         maxLines: 2,
         ellipsis: '…',
-      )..layout(maxWidth: radius * 0.52);
+      )..layout(maxWidth: radius * 0.62);
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(mid);
       // Text runs along the radius, centred in the outer part of the slice.
-      canvas.translate(radius * 0.62, 0);
+      canvas.translate(radius * _labelRadius, 0);
+      // Slices on the lower half (at rest) would read upside down: turn their
+      // text 180° so it reads towards the centre instead.
+      if (i * slice >= math.pi - 1e-6) canvas.rotate(math.pi);
       painter.paint(canvas, Offset(-painter.width / 2, -painter.height / 2));
       canvas.restore();
     }
 
+    // Outer rim.
+    canvas.drawCircle(
+      center,
+      radius - 4,
+      Paint()
+        ..color = Palette.lime
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8,
+    );
     canvas.drawCircle(
       center,
       radius,
       Paint()
         ..color = Palette.navy
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 5,
+        ..strokeWidth = 2,
     );
-    canvas.drawCircle(center, radius * 0.1, Paint()..color = Palette.lime);
+    // Hub.
+    canvas.drawCircle(center, radius * 0.13, Paint()..color = Palette.text);
+    canvas.drawCircle(
+      center,
+      radius * 0.13,
+      Paint()
+        ..color = Palette.navy
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4,
+    );
     canvas.restore();
   }
 

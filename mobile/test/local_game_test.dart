@@ -79,10 +79,10 @@ void main() {
     });
 
     test('result text is the server wheel text', () {
-      final game = LocalGame(names: ['An', 'Bình'], random: SeqRandom([1]))
+      final game = LocalGame(names: ['An', 'Bình'], random: SeqRandom([3]))
         ..spin();
-      expect(game.segmentIndex, 1);
-      expect(game.challenge, 'Chọn một người uống 1 ngụm nhỏ');
+      expect(game.segmentIndex, 3);
+      expect(game.challenge, 'Bên trái uống');
     });
 
     test('every segment can come up and spin ids count up', () {
@@ -95,7 +95,7 @@ void main() {
         game.reveal();
         game.dismiss();
       }
-      expect(seen, hasLength(12));
+      expect(seen, hasLength(8));
     });
 
     test('player ids are unique and names are trimmed', () {

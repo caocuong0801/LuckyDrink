@@ -126,14 +126,21 @@ class LobbyScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 Expanded(
                   child: ListView.separated(
-                    itemCount: room.players.length,
+                    itemCount: room.players.length + 1,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) => _PlayerTile(
-                      player: room.players[i],
-                      slot: i,
-                      isHost: room.players[i].id == room.hostId,
-                      isMe: room.players[i].id == state.myPlayerId,
-                    ),
+                    itemBuilder: (context, i) => i == room.players.length
+                        ? const Text(
+                            'Ngồi vòng tròn theo đúng thứ tự trong danh sách.',
+                            key: ValueKey('seating_hint'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: Palette.text, fontSize: 14),
+                          )
+                        : _PlayerTile(
+                            player: room.players[i],
+                            slot: i,
+                            isHost: room.players[i].id == room.hostId,
+                            isMe: room.players[i].id == state.myPlayerId,
+                          ),
                   ),
                 ),
                 if (!enough)

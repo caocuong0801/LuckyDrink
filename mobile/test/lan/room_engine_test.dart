@@ -44,7 +44,7 @@ void main() {
 
     final state = t.room.snapshot();
     expect(state.phase, Phase.resultOpen);
-    expect(state.result!.segmentId, 'embarrassing_story');
+    expect(state.result!.segmentId, 'right_drinks');
   });
 
   test('only the spinner can dismiss and the turn advances', () {

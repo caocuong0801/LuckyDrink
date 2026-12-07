@@ -20,7 +20,7 @@ use uuid::Uuid;
 
 use crate::{
     protocol::{ClientCommand, ServerMessage},
-    room::{Phase, Room, RoomError, RoomSnapshot},
+    room::{Phase, Room, RoomError, RoomSnapshot, WHEEL_SIZE},
 };
 
 const RECONNECT_GRACE: Duration = Duration::from_secs(20);
@@ -193,7 +193,7 @@ impl Registry {
 
     pub async fn spin(&self, session: &Session) -> Result<RoomSnapshot, RegistryError> {
         self.mutate(session, |room, player_id| {
-            room.spin(player_id, rand::thread_rng().gen_range(0..12))
+            room.spin(player_id, rand::thread_rng().gen_range(0..WHEEL_SIZE))
         })
         .await
     }

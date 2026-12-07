@@ -26,14 +26,14 @@ void main() {
     expect(s.reconnectToken, isNotEmpty);
   });
 
-  test('lobby room_state has join-ordered players and a 12-segment wheel', () {
+  test('lobby room_state has join-ordered players and a 8-segment wheel', () {
     final room = (frames[2] as RoomStateMessage).state;
     expect(room.phase, Phase.lobby);
     expect(room.players.map((p) => p.name), ['An', 'Bình']);
     expect(room.currentPlayerId, isNull);
     expect(room.result, isNull);
     expect(room.grace, isNull);
-    expect(room.wheel, hasLength(12));
+    expect(room.wheel, hasLength(8));
     expect(room.hostId, 'player-1');
   });
 
