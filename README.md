@@ -37,7 +37,7 @@ The server replies with `session` credentials, then `room_state`. Persist `room_
 ```
 
 - `phase`: `lobby | waiting_for_spin | result_open`.
-- `players` are in join order; `result` is `{spin_id, spinner_id, segment_id, challenge}` or `null`; `wheel` is the fixed 12 server-owned segments.
+- `players` are in join order; `result` is `{spin_id, spinner_id, segment_id, challenge}` or `null`; `wheel` is the fixed 8 server-owned drink segments (`drink_1`, `drink_half`, `drink_2`, `left_drinks`, `right_drinks`, `choose_drinker`, `all_drink`, `skip_turn`), picked uniformly.
 - `grace` is `null` or `{player_id, ends_at_unix_ms}` while the current player's 20-second reconnect window is running; it is cleared on reconnect or expiry.
 - If every player was offline and the turn was skipped away, the next player to reconnect becomes the current player.
 
@@ -68,7 +68,7 @@ Layout: `lib/net/` is pure Dart (wire models, `RoomClient` with reconnect/token 
 
 ### Chơi 1 máy (offline, no server)
 
-Home has a **Chơi 1 máy** button that works with no server and no network: the whole table shares one phone. Enter 2–8 names (two rows are there by default), then spin and pass the phone around. Turns follow entry order and wrap, and the screen always shows whose turn it is. The wheel and popup use exactly the same 12 segments and text as online; the result is picked locally with Dart's `Random`, and nothing is saved when you leave. It uses its own code (`lib/local/`, `lib/ui/local_*.dart`) and never touches `RoomClient` or Contract v1.
+Home has a **Chơi 1 máy** button that works with no server and no network: the whole table shares one phone. Enter 2–8 names (two rows are there by default), then spin and pass the phone around. Turns follow entry order and wrap, and the screen always shows whose turn it is. The wheel and popup use exactly the same 8 segments and text as online; the result is picked locally with Dart's `Random`, and nothing is saved when you leave. It uses its own code (`lib/local/`, `lib/ui/local_*.dart`) and never touches `RoomClient` or Contract v1.
 
 The offline wheel is a client copy of the server's. `test/local_wheel_test.dart` pins ids, order and text to the wheel in `test/fixtures/server_frames.jsonl`. If you change the server's `WHEEL`, update `lib/local/local_wheel.dart` and refresh the fixture.
 
@@ -194,3 +194,11 @@ cargo fmt --check
 cargo test
 cargo build
 ```
+
+## The wheel (8 drink segments)
+
+All three modes (Chơi 1 máy, Chơi chung Wi-Fi, online) share one wheel: Uống 1 ly, Uống nửa ly, Uống 2 ly, Bên trái uống, Bên phải uống, Chỉ định người uống, Tất cả cùng uống, Qua lượt. Each segment has its own colour and icon (`lib/ui/wheel.dart`, icons in `mobile/assets/wheel/icons/`, hand-drawn, see `mobile/assets/wheel/CREDITS.md`).
+
+- The server only sends the segment (`segment_id`); the popup text is built on every device by `lib/ui/result_text.dart` from the segment and the player list. "Bên trái" is the player who joined right before the spinner, "bên phải" the one right after (wrapping, offline players included; with 2 players both are the same person). "Qua lượt" names the player who really plays next (offline players are skipped, like the server's turn advance).
+- The Lobby reminds everyone to sit in the list order, and Home shows "Đã uống rượu bia – Không lái xe".
+- Keep `src/room.rs` `WHEEL`, `lib/local/local_wheel.dart` and `test/fixtures/server_frames.jsonl` identical; `test/local_wheel_test.dart` fails if they drift.

@@ -1,6 +1,6 @@
-/// Offline copy of the default wheel for "Chơi 1 máy".
+/// Offline copy of the default wheel (8 drink segments) for "Chơi 1 máy".
 ///
-/// Same 12 segments, ids, order and text as the server's `WHEEL`
+/// Same 8 segments, ids, order and text as the server's `WHEEL`
 /// (`src/room.rs`). `test/local_wheel_test.dart` pins it to the wheel in the
 /// captured server frames so the two cannot drift apart.
 library;
@@ -15,18 +15,14 @@ class LocalSegment {
 }
 
 const localWheel = <LocalSegment>[
-  LocalSegment('small_sip', 'Uống 1 ngụm nhỏ'),
-  LocalSegment('choose_sip', 'Chọn một người uống 1 ngụm nhỏ'),
-  LocalSegment('table_sip', 'Cả bàn uống 1 ngụm nhỏ'),
-  LocalSegment('switch_seats', 'Đổi chỗ với người bên phải'),
-  LocalSegment('embarrassing_story', 'Kể một chuyện xấu hổ trong 15 giây'),
-  LocalSegment('praise_someone', 'Nói lời khen thật lòng với một người'),
-  LocalSegment('animal_imitation', 'Bắt chước một con vật, cả bàn đoán'),
-  LocalSegment('sing_a_line', 'Hát 1 câu của bài bất kỳ'),
-  LocalSegment('group_photo_pose', 'Tạo dáng ảnh nhóm trong 5 giây'),
-  LocalSegment('fun_rule', 'Đặt một luật vui cho 1 vòng kế tiếp'),
-  LocalSegment('skip_challenge', 'Miễn thử thách — lượt vẫn theo thứ tự'),
-  LocalSegment('water_break', 'Uống nước / nghỉ 1 lượt'),
+  LocalSegment('drink_1', 'Uống 1 ly'),
+  LocalSegment('drink_half', 'Uống nửa ly'),
+  LocalSegment('drink_2', 'Uống 2 ly'),
+  LocalSegment('left_drinks', 'Bên trái uống'),
+  LocalSegment('right_drinks', 'Bên phải uống'),
+  LocalSegment('choose_drinker', 'Chỉ định người uống'),
+  LocalSegment('all_drink', 'Tất cả cùng uống'),
+  LocalSegment('skip_turn', 'Qua lượt'),
 ];
 
 /// The wheel as the shared wheel widget expects it.

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'result_text.dart';
 import 'theme.dart';
 
 /// Full-screen result popup. Deliberately has no close affordance: only the
@@ -10,7 +11,7 @@ class ResultOverlay extends StatelessWidget {
   const ResultOverlay({
     super.key,
     required this.spinnerName,
-    required this.challenge,
+    required this.text,
     required this.canDismiss,
     required this.onDismiss,
     required this.reduceMotion,
@@ -18,7 +19,7 @@ class ResultOverlay extends StatelessWidget {
   });
 
   final String spinnerName;
-  final String challenge;
+  final ResultText text;
   final bool canDismiss;
   final VoidCallback onDismiss;
   final bool reduceMotion;
@@ -68,7 +69,8 @@ class ResultOverlay extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      '$spinnerName vừa quay được',
+                      text.kicker,
+                      key: const ValueKey('result_kicker'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Palette.muted,
@@ -77,9 +79,10 @@ class ResultOverlay extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      challenge,
+                      text.title,
                       key: const ValueKey('result_challenge'),
                       textAlign: TextAlign.center,
+                      softWrap: true,
                       style: const TextStyle(
                         color: Palette.coral,
                         fontSize: 28,
@@ -87,6 +90,19 @@ class ResultOverlay extends StatelessWidget {
                         height: 1.2,
                       ),
                     ),
+                    if (text.subtitle != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        text.subtitle!,
+                        key: const ValueKey('result_subtitle'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Palette.text,
+                          fontSize: 17,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 28),
                     FilledButton(
                       key: const ValueKey('dismiss_button'),

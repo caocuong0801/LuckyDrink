@@ -1,5 +1,5 @@
 // Room rules for the Wi-Fi host. A 1:1 Dart port of `src/room.rs`: the same
-// phases, the same errors, the same turn order and the same 12-segment wheel,
+// phases, the same errors, the same turn order and the same 8-segment wheel,
 // so a Wi-Fi room behaves exactly like an online one.
 //
 // The only deliberate difference is [Room.transferHost]: the online server

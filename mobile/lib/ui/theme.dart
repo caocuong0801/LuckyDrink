@@ -10,6 +10,7 @@ abstract final class Palette {
   static const text = Color(0xFFF7F9FC);
   static const muted = Color(0xFFA9B5CC);
   static const slate = Color(0xFF3A4766);
+  static const yellow = Color(0xFFFFD60A);
 
   /// One fixed colour per player slot (join order), up to 8 players.
   static const avatars = [

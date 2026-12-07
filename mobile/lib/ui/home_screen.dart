@@ -116,6 +116,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Palette.muted, fontSize: 16),
                   ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Đã uống rượu bia – Không lái xe',
+                    key: ValueKey('drink_drive_note'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Palette.yellow,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 28),
                   FilledButton(
                     key: const ValueKey('wifi_play'),

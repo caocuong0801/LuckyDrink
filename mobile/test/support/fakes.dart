@@ -45,18 +45,14 @@ Map<String, dynamic> sessionFrame(String room, String player, String token) => {
 };
 
 const wheelIds = [
-  'small_sip',
-  'choose_sip',
-  'table_sip',
-  'switch_seats',
-  'embarrassing_story',
-  'praise_someone',
-  'animal_imitation',
-  'sing_a_line',
-  'group_photo_pose',
-  'fun_rule',
-  'skip_challenge',
-  'water_break',
+  'drink_1',
+  'drink_half',
+  'drink_2',
+  'left_drinks',
+  'right_drinks',
+  'choose_drinker',
+  'all_drink',
+  'skip_turn',
 ];
 
 Map<String, dynamic> roomStateFrame({

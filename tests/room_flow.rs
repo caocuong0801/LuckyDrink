@@ -32,7 +32,7 @@ fn non_current_player_cannot_spin_and_current_player_opens_authoritative_result(
 
     let state = room.snapshot();
     assert_eq!(state.phase, Phase::ResultOpen);
-    assert_eq!(state.result.unwrap().segment_id, "embarrassing_story");
+    assert_eq!(state.result.unwrap().segment_id, "right_drinks");
 }
 
 #[test]
@@ -119,4 +119,31 @@ fn grace_is_visible_then_cleared_by_reconnect_or_expiry() {
     let state = room.snapshot();
     assert!(state.grace.is_none());
     assert_eq!(state.current_player_id.as_deref(), Some(binh.as_str()));
+}
+
+#[test]
+fn wheel_has_the_eight_drink_segments_in_order() {
+    let (mut room, an, _, _) = room_with_three_players();
+    room.start(&an).unwrap();
+
+    let wheel = room.snapshot().wheel;
+    let got: Vec<(&str, &str)> = wheel
+        .iter()
+        .map(|s| (s.id.as_str(), s.challenge.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("drink_1", "Uống 1 ly"),
+            ("drink_half", "Uống nửa ly"),
+            ("drink_2", "Uống 2 ly"),
+            ("left_drinks", "Bên trái uống"),
+            ("right_drinks", "Bên phải uống"),
+            ("choose_drinker", "Chỉ định người uống"),
+            ("all_drink", "Tất cả cùng uống"),
+            ("skip_turn", "Qua lượt"),
+        ]
+    );
+    assert_eq!(wheel.len(), luckydrink_server::room::WHEEL_SIZE);
+    assert_eq!(room.spin(&an, wheel.len()), Err(RoomError::InvalidSegment));
 }

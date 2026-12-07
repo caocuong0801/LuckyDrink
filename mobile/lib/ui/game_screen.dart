@@ -10,6 +10,7 @@ import '../state/app_controller.dart';
 import 'result_overlay.dart';
 import 'theme.dart';
 import 'widgets.dart';
+import 'result_text.dart';
 import 'wheel.dart';
 
 class GameScreen extends StatefulWidget {
@@ -270,7 +271,12 @@ class _GameScreenState extends State<GameScreen>
                     key: ValueKey(result.spinId),
                     spinnerName:
                         room.playerById(result.spinnerId)?.name ?? 'Người chơi',
-                    challenge: result.challenge,
+                    text: resultTextFor(
+                      segmentId: result.segmentId,
+                      challenge: result.challenge,
+                      spinnerId: result.spinnerId,
+                      players: room.players,
+                    ),
                     canDismiss: online && result.spinnerId == state.myPlayerId,
                     offline: !online,
                     onDismiss: c.dismissResult,

@@ -9,6 +9,7 @@ import '../local/local_wheel.dart';
 import 'game_screen.dart' show PlayerStrip, SpinButton, StatusBox;
 import 'result_overlay.dart';
 import 'theme.dart';
+import 'result_text.dart';
 import 'wheel.dart';
 
 /// "Chơi 1 máy" game: one wheel on this device, turns pass in entry order.
@@ -213,7 +214,12 @@ class _LocalGameScreenState extends State<LocalGameScreen>
                   child: ResultOverlay(
                     key: ValueKey(_game.spinId),
                     spinnerName: _game.current.name,
-                    challenge: _game.challenge!,
+                    text: resultTextFor(
+                      segmentId: localWheel[_game.segmentIndex!].id,
+                      challenge: _game.challenge!,
+                      spinnerId: _game.current.id,
+                      players: _game.players,
+                    ),
                     canDismiss: true,
                     onDismiss: _game.dismiss,
                     reduceMotion: _reduceMotion,
