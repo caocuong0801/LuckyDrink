@@ -30,6 +30,8 @@ class ClientState {
     this.session,
     this.room,
     this.animateSpinId,
+    this.closedReason,
+    this.hostLossDeadline,
   });
 
   final ConnectionStatus status;
@@ -40,6 +42,14 @@ class ClientState {
   /// A result we only learn about on (re)connect must not be animated.
   final int? animateSpinId;
 
+  /// Wi-Fi mode only: the room ended and the player has not acknowledged it
+  /// yet. Everything else in the state is already cleared.
+  final RoomClosedReason? closedReason;
+
+  /// Wi-Fi mode only: while reconnecting, when this client gives up and treats
+  /// the host as lost (20 s after the connection dropped).
+  final DateTime? hostLossDeadline;
+
   String? get myPlayerId => session?.playerId;
   bool get isMyTurn =>
       room?.currentPlayerId != null && room?.currentPlayerId == myPlayerId;
@@ -49,11 +59,17 @@ class ClientState {
     Session? Function()? session,
     RoomState? Function()? room,
     int? Function()? animateSpinId,
+    RoomClosedReason? Function()? closedReason,
+    DateTime? Function()? hostLossDeadline,
   }) => ClientState(
     status: status ?? this.status,
     session: session != null ? session() : this.session,
     room: room != null ? room() : this.room,
     animateSpinId: animateSpinId != null ? animateSpinId() : this.animateSpinId,
+    closedReason: closedReason != null ? closedReason() : this.closedReason,
+    hostLossDeadline: hostLossDeadline != null
+        ? hostLossDeadline()
+        : this.hostLossDeadline,
   );
 }
 
@@ -72,6 +88,7 @@ class RoomClient {
     this.backoff = defaultBackoff,
     this.connectTimeout = const Duration(seconds: 8),
     this.responseTimeout = const Duration(seconds: 8),
+    this.hostLossTimeout,
   }) : _connector = connector ?? IoSocketTransport.connect;
 
   /// Server endpoint; may be edited between connections.
@@ -80,6 +97,11 @@ class RoomClient {
   final BackoffPolicy backoff;
   final Duration connectTimeout;
   final Duration responseTimeout;
+
+  /// Wi-Fi mode only. The host cannot hand its role over, so when the
+  /// connection stays down this long the client gives up and reports
+  /// [RoomClosedReason.hostLost]. `null` (online mode) keeps retrying forever.
+  final Duration? hostLossTimeout;
   final Connector _connector;
 
   final _states = StreamController<ClientState>.broadcast();
@@ -102,6 +124,7 @@ class RoomClient {
   int _lastSeenSpinId = 0;
   bool _firstStateOfConnection = true;
   bool _disposed = false;
+  Timer? _hostLossTimer;
 
   // ---- public API ---------------------------------------------------------
 
@@ -135,6 +158,7 @@ class RoomClient {
   Future<void> leave() async {
     _generation++; // detach callbacks first
     _resuming = false;
+    _cancelHostLossTimer();
     _wake();
     final t = _transport;
     _transport = null;
@@ -142,6 +166,11 @@ class RoomClient {
     _lastSeenSpinId = 0;
     _emit(const ClientState());
     await t?.close();
+  }
+
+  /// Wi-Fi mode: the player saw the "room ended" message and goes Home.
+  void acknowledgeClosed() {
+    if (_state.closedReason != null) _emit(const ClientState());
   }
 
   /// Call when the app returns to the foreground: skip the backoff wait.
@@ -162,6 +191,7 @@ class RoomClient {
     _disposed = true;
     _generation++;
     _resuming = false;
+    _cancelHostLossTimer();
     _wake();
     final t = _transport;
     _transport = null;
@@ -262,12 +292,14 @@ class RoomClient {
     }
     switch (message) {
       case SessionMessage(:final session):
+        _cancelHostLossTimer();
         // Persist the rotated token before anything else can fail.
         unawaited(credentials.save(session));
         _emit(
           _state.copyWith(
             status: ConnectionStatus.connected,
             session: () => session,
+            hostLossDeadline: () => null,
           ),
         );
         if (!handshake.isCompleted) handshake.complete(null);
@@ -282,9 +314,44 @@ class RoomClient {
         } else {
           _errors.add(ClientError(code, message));
         }
+      case RoomClosedMessage(:final reason):
+        unawaited(_roomClosed(reason));
       case UnknownMessage():
         break;
     }
+  }
+
+  /// The host ended the room. Bump the generation and drop the credentials
+  /// *before* the socket's `onDone` runs, otherwise `_onClosed` would start a
+  /// reconnect loop and the player would see "reconnecting" instead of
+  /// "the room has ended".
+  Future<void> _roomClosed(RoomClosedReason reason) async {
+    _generation++;
+    _resuming = false;
+    _cancelHostLossTimer();
+    _wake();
+    final t = _transport;
+    _transport = null;
+    _lastSeenSpinId = 0;
+    _emit(ClientState(closedReason: reason));
+    await credentials.clear();
+    await t?.close();
+  }
+
+  void _cancelHostLossTimer() {
+    _hostLossTimer?.cancel();
+    _hostLossTimer = null;
+  }
+
+  void _startHostLossTimer() {
+    final timeout = hostLossTimeout;
+    if (timeout == null || _hostLossTimer != null) return;
+    _emit(_state.copyWith(hostLossDeadline: () => DateTime.now().add(timeout)));
+    _hostLossTimer = Timer(timeout, () {
+      _hostLossTimer = null;
+      if (_disposed || _state.session == null) return;
+      unawaited(_roomClosed(RoomClosedReason.hostLost));
+    });
   }
 
   void _onClosed(int generation, Completer<ClientError?> handshake) {
@@ -297,6 +364,7 @@ class RoomClient {
     }
     if (_state.session != null && !_resuming) {
       _emit(_state.copyWith(status: ConnectionStatus.reconnecting));
+      _startHostLossTimer();
       unawaited(_resumeLoop());
     }
   }
@@ -332,6 +400,7 @@ class RoomClient {
   Future<void> _dropSession(ClientError reason) async {
     _generation++;
     _resuming = false;
+    _cancelHostLossTimer();
     final t = _transport;
     _transport = null;
     await credentials.clear();

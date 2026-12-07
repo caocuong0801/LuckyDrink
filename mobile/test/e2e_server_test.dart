@@ -1,19 +1,28 @@
-// Three real RoomClients against a real running server (PR #1).
+// Three real RoomClients against a real server, run twice with the same tests:
 //
-//   cargo run --bin luckydrink-server &           # in the repo root
-//   LUCKYDRINK_E2E_URL=ws://127.0.0.1:3000/ws flutter test test/e2e_server_test.dart
+//  1. the in-app Dart host server (`lib/lan`), started inside the test on
+//     127.0.0.1 with an OS-chosen port: always runs.
+//  2. the Rust server (PR #1), only when you point the test at one:
 //
-// Skipped when LUCKYDRINK_E2E_URL is not set. Takes ~30 s (one test waits out
-// the server's 20 s reconnect grace).
+//       cargo run --bin luckydrink-server &           # in the repo root
+//       LUCKYDRINK_E2E_URL=ws://127.0.0.1:3000/ws flutter test test/e2e_server_test.dart
+//
+// Passing the same suite on both is the strongest evidence that the Dart
+// server speaks exactly the same Contract v1. Each run takes ~30 s (one test
+// waits out the 20 s reconnect grace).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luckydrink/lan/host_server.dart';
 import 'package:luckydrink/net/credentials.dart';
 import 'package:luckydrink/net/protocol.dart';
 import 'package:luckydrink/net/room_client.dart';
 import 'package:luckydrink/net/transport.dart';
 
-final _url = Platform.environment['LUCKYDRINK_E2E_URL'];
+final _rustUrl = Platform.environment['LUCKYDRINK_E2E_URL'];
+
+/// The server under test; set by the enclosing group.
+late Uri _target;
 
 /// Real sockets, but the test can sever them and block reconnects.
 class Net {
@@ -33,7 +42,7 @@ class Net {
 class Player {
   Player(this.name) {
     client = RoomClient(
-      url: Uri.parse(_url!),
+      url: _target,
       credentials: MemoryCredentialsStore(),
       connector: net.connect,
       backoff: (_) => const Duration(milliseconds: 200),
@@ -103,10 +112,8 @@ void main() {
     }
   });
 
-  group(
-    '3 clients against the real server',
-    skip: _url == null ? 'set LUCKYDRINK_E2E_URL' : false,
-    () {
+  void suite() {
+    {
       test('lobby, turn order, shared result, only the spinner dismisses, wrap-around', () async {
         an = Player('An');
         binh = Player('Bình');
@@ -323,6 +330,26 @@ void main() {
         expect(await ghost.client.credentials.load(), isNull);
         await ghost.client.dispose();
       });
+    }
+  }
+
+  group('3 clients against the Dart host server', () {
+    late HostServer server;
+    setUpAll(() async {
+      server = HostServer(preferredPort: 0);
+      await server.start();
+      _target = Uri.parse('ws://127.0.0.1:${server.port}/ws');
+    });
+    tearDownAll(() => server.stop());
+    suite();
+  });
+
+  group(
+    '3 clients against the Rust server',
+    skip: _rustUrl == null ? 'set LUCKYDRINK_E2E_URL' : false,
+    () {
+      setUpAll(() => _target = Uri.parse(_rustUrl!));
+      suite();
     },
   );
 }

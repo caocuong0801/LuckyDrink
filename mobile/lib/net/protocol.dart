@@ -7,6 +7,12 @@ enum Phase {
   waitingForSpin,
   resultOpen;
 
+  String get wire => switch (this) {
+    Phase.lobby => 'lobby',
+    Phase.waitingForSpin => 'waiting_for_spin',
+    Phase.resultOpen => 'result_open',
+  };
+
   static Phase parse(String? value) => switch (value) {
     'lobby' => Phase.lobby,
     'waiting_for_spin' => Phase.waitingForSpin,
@@ -27,6 +33,12 @@ class Player {
   final String id;
   final String name;
   final bool connected;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'connected': connected,
+  };
 }
 
 class WheelSegment {
@@ -39,6 +51,8 @@ class WheelSegment {
 
   final String id;
   final String challenge;
+
+  Map<String, dynamic> toJson() => {'id': id, 'challenge': challenge};
 }
 
 class SpinResult {
@@ -60,6 +74,13 @@ class SpinResult {
   final String spinnerId;
   final String segmentId;
   final String challenge;
+
+  Map<String, dynamic> toJson() => {
+    'spin_id': spinId,
+    'spinner_id': spinnerId,
+    'segment_id': segmentId,
+    'challenge': challenge,
+  };
 }
 
 class Grace {
@@ -72,6 +93,11 @@ class Grace {
 
   final String playerId;
   final int endsAtUnixMs;
+
+  Map<String, dynamic> toJson() => {
+    'player_id': playerId,
+    'ends_at_unix_ms': endsAtUnixMs,
+  };
 }
 
 /// The complete server-owned room snapshot (`room_state.state`).
@@ -117,6 +143,18 @@ class RoomState {
   final SpinResult? result;
   final List<WheelSegment> wheel;
   final Grace? grace;
+
+  /// The exact `room_state.state` object the Rust server sends.
+  Map<String, dynamic> toJson() => {
+    'code': code,
+    'host_id': hostId,
+    'phase': phase.wire,
+    'players': [for (final p in players) p.toJson()],
+    'current_player_id': currentPlayerId,
+    'result': result?.toJson(),
+    'wheel': [for (final w in wheel) w.toJson()],
+    'grace': grace?.toJson(),
+  };
 
   Player? playerById(String? id) {
     if (id == null) return null;
@@ -168,6 +206,10 @@ sealed class ServerMessage {
           return RoomStateMessage(
             RoomState.fromJson(decoded['state'] as Map<String, dynamic>),
           );
+        case 'room_closed':
+          return RoomClosedMessage(
+            RoomClosedReason.parse(decoded['reason'] as String?),
+          );
         case 'error':
           return ErrorMessage(
             code: decoded['code'] as String,
@@ -196,6 +238,29 @@ class ErrorMessage extends ServerMessage {
   const ErrorMessage({required this.code, required this.message});
   final String code;
   final String message;
+}
+
+/// Why a Wi-Fi room ended. Only the in-app host server sends `room_closed`
+/// (an extension of Contract v1); the Rust server never does, and older
+/// clients ignore it as an [UnknownMessage].
+enum RoomClosedReason {
+  /// The host left the room or ended the game on purpose.
+  hostEnded('host_ended'),
+
+  /// The host went away (app in background, crash, lost network) for too long.
+  hostLost('host_lost');
+
+  const RoomClosedReason(this.wire);
+  final String wire;
+
+  static RoomClosedReason parse(String? value) => value == 'host_ended'
+      ? RoomClosedReason.hostEnded
+      : RoomClosedReason.hostLost;
+}
+
+class RoomClosedMessage extends ServerMessage {
+  const RoomClosedMessage(this.reason);
+  final RoomClosedReason reason;
 }
 
 class UnknownMessage extends ServerMessage {
