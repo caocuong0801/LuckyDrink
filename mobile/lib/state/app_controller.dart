@@ -29,13 +29,16 @@ String friendlyError(ClientError error) => switch (error.code) {
 
 /// Bridges the pure-Dart [RoomClient] to Flutter widgets.
 class AppController extends ChangeNotifier {
-  AppController({required this.client, required this.settings}) {
+  AppController({required this.client, required this.settings, this.onLeave}) {
     _stateSub = client.states.listen((_) => notifyListeners());
     _errorSub = client.errors.listen((e) => _notify(friendlyError(e)));
   }
 
   final RoomClient client;
   final Settings settings;
+
+  /// Wi-Fi mode replaces "leave" (the host must end the room for everybody).
+  final Future<void> Function()? onLeave;
 
   late final StreamSubscription<ClientState> _stateSub;
   late final StreamSubscription<ClientError> _errorSub;
@@ -91,7 +94,7 @@ class AppController extends ChangeNotifier {
   void startGame() => client.startGame();
   void spin() => client.spin();
   void dismissResult() => client.dismissResult();
-  Future<void> leave() => client.leave();
+  Future<void> leave() => onLeave != null ? onLeave!() : client.leave();
   void onAppResumed() => client.onAppResumed();
 
   void showMessage(String message) => _notify(message);

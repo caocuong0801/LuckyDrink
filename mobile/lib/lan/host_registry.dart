@@ -136,7 +136,6 @@ class HostRegistry {
     TimerFactory? timer,
     Random? random,
     this.roomCode,
-    this.onRoomClosed,
   }) : _clock = clock ?? systemClockMs,
        _timer = timer ?? Timer.new,
        _random = random ?? Random.secure();
@@ -146,7 +145,7 @@ class HostRegistry {
   final Duration grace;
 
   /// Called after [closeRoom] finished; the server shuts itself down here.
-  final void Function(RoomClosedReason reason)? onRoomClosed;
+  void Function(RoomClosedReason reason)? onRoomClosed;
 
   /// Tests pin the room code; the default is 6 random hex digits like Rust.
   final String Function(Set<String> taken)? roomCode;

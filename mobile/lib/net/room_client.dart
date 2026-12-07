@@ -168,6 +168,10 @@ class RoomClient {
     await t?.close();
   }
 
+  /// Wi-Fi mode: ends the room on this device without waiting for a frame,
+  /// e.g. the host app came back after more than 20 s in the background.
+  Future<void> closeLocally(RoomClosedReason reason) => _roomClosed(reason);
+
   /// Wi-Fi mode: the player saw the "room ended" message and goes Home.
   void acknowledgeClosed() {
     if (_state.closedReason != null) _emit(const ClientState());
