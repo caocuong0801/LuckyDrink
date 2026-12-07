@@ -155,7 +155,7 @@ On iOS, accept the "Local Network" prompt the first time. If the connection time
 
 ### Cleartext `ws://`
 
-Online mode talks plain `ws://` to the Rust server and Wi-Fi mode talks plain `ws://` inside the LAN. `dart:io` sockets are not subject to ATS or Android's cleartext policy, so release builds can do both (verified: a release APK joins a Wi-Fi host over `ws://`). The settings below only affect system HTTP stacks and the permission prompts; see the Wi-Fi section for what release builds actually need. What the manifests/plists look like:
+Online mode talks plain `ws://` to the Rust server and Wi-Fi mode talks plain `ws://` inside the LAN. `dart:io` sockets are not subject to ATS or Android's cleartext policy, so release builds can do both (verified on an Android emulator: a release APK joined a Wi-Fi host over `ws://`; a real-LAN check with release builds on real phones is still open). The settings below only affect system HTTP stacks and the permission prompts; see the Wi-Fi section for what release builds actually need. What the manifests/plists look like:
 
 - Android: `usesCleartextTraffic="true"` is only in `mobile/android/app/src/debug/` and `src/profile/` manifests. `src/main/` only has `INTERNET`.
 - Android: `src/main/res/xml/network_security_config.xml` keeps cleartext closed for every domain.
