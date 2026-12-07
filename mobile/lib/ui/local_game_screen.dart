@@ -125,19 +125,14 @@ class _LocalGameScreenState extends State<LocalGameScreen>
   String _statusText() {
     final name = _game.current.name;
     return switch (_game.phase) {
-      LocalPhase.waitingForSpin =>
-        _game.solo ? 'Đến lượt bạn — bấm QUAY!' : 'Lượt của $name',
+      LocalPhase.waitingForSpin => 'Lượt của $name',
       LocalPhase.spinning => 'Đang quay…',
-      LocalPhase.resultOpen =>
-        _game.solo
-            ? 'Làm thử thách rồi bấm Đã xong'
-            : '$name: làm thử thách rồi bấm Đã xong',
+      LocalPhase.resultOpen => '$name: làm thử thách rồi bấm Đã xong',
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    final solo = _game.solo;
     final popupVisible = _game.phase == LocalPhase.resultOpen;
     final canSpin = _game.phase == LocalPhase.waitingForSpin;
 
@@ -167,12 +162,10 @@ class _LocalGameScreenState extends State<LocalGameScreen>
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: solo
-                              ? const SizedBox(height: 48)
-                              : PlayerStrip(
-                                  players: _game.players,
-                                  currentPlayerId: _game.current.id,
-                                ),
+                          child: PlayerStrip(
+                            players: _game.players,
+                            currentPlayerId: _game.current.id,
+                          ),
                         ),
                         IconButton(
                           key: const ValueKey('local_exit_button'),
@@ -197,9 +190,8 @@ class _LocalGameScreenState extends State<LocalGameScreen>
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 380),
                           child: WheelView(
-                            segments: localWheelSegments(solo: solo),
+                            segments: localWheelSegments,
                             angle: _angle,
-                            solo: solo,
                           ),
                         ),
                       ),
@@ -221,7 +213,6 @@ class _LocalGameScreenState extends State<LocalGameScreen>
                   child: ResultOverlay(
                     key: ValueKey(_game.spinId),
                     spinnerName: _game.current.name,
-                    title: solo ? 'Thử thách của bạn' : null,
                     challenge: _game.challenge!,
                     canDismiss: true,
                     onDismiss: _game.dismiss,

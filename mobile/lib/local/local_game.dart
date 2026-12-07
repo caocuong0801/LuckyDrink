@@ -7,7 +7,7 @@ import 'local_wheel.dart';
 
 /// Rules shared by the setup screen and the tests.
 abstract final class LocalRules {
-  static const minPlayers = 1;
+  static const minPlayers = 2;
   static const maxPlayers = 8;
   static const maxNameLength = 20;
 
@@ -61,7 +61,6 @@ class LocalGame extends ChangeNotifier {
   int _spinId = 0;
   int? _segmentIndex;
 
-  bool get solo => players.length == 1;
   Player get current => players[_currentIndex];
   LocalPhase get phase => _phase;
 
@@ -71,10 +70,10 @@ class LocalGame extends ChangeNotifier {
   /// Index into [localWheel] of the spin in progress / on display.
   int? get segmentIndex => _segmentIndex;
 
-  /// Challenge text of the current result for this player count.
+  /// Challenge text of the current result (the server's wheel text).
   String? get challenge {
     final i = _segmentIndex;
-    return i == null ? null : localWheel[i].challenge(solo: solo);
+    return i == null ? null : localWheel[i].challenge;
   }
 
   /// Picks the result and starts the spin. Ignored unless it is waiting.

@@ -32,7 +32,13 @@ class LocalSetupScreen extends StatefulWidget {
 
 class _LocalSetupScreenState extends State<LocalSetupScreen> {
   int _nextId = 0;
-  late final List<_Row> _rows = [_newRow(const [])];
+  late final List<_Row> _rows = () {
+    final rows = <_Row>[];
+    for (var i = 0; i < LocalRules.minPlayers; i++) {
+      rows.add(_newRow([for (final r in rows) r.controller.text]));
+    }
+    return rows;
+  }();
 
   _Row _newRow(Iterable<String> taken) =>
       _Row(_nextId++, LocalRules.defaultName(taken));
@@ -126,7 +132,7 @@ class _LocalSetupScreenState extends State<LocalSetupScreen> {
                     padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
                     children: [
                       const Text(
-                        'Thêm 1–8 người theo thứ tự lượt. Chỉ có 1 người thì chơi một mình.',
+                        'Thêm 2–8 người theo thứ tự lượt.',
                         style: TextStyle(color: Palette.muted, fontSize: 16),
                       ),
                       const SizedBox(height: 16),

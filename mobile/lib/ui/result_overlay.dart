@@ -15,7 +15,6 @@ class ResultOverlay extends StatelessWidget {
     required this.onDismiss,
     required this.reduceMotion,
     this.offline = false,
-    this.title,
   });
 
   final String spinnerName;
@@ -23,9 +22,6 @@ class ResultOverlay extends StatelessWidget {
   final bool canDismiss;
   final VoidCallback onDismiss;
   final bool reduceMotion;
-
-  /// Replaces the default "{spinnerName} vừa quay được" heading.
-  final String? title;
 
   /// Socket is down: the popup stays (the server decides when it closes) but
   /// is dimmed and cannot be confirmed until we are back online.
@@ -72,7 +68,7 @@ class ResultOverlay extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      title ?? '$spinnerName vừa quay được',
+                      '$spinnerName vừa quay được',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Palette.muted,

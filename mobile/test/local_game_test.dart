@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luckydrink/local/local_game.dart';
-import 'package:luckydrink/local/local_wheel.dart';
 
 /// Returns the queued values from `nextInt`, then keeps repeating the last.
 class SeqRandom implements math.Random {
@@ -31,6 +30,11 @@ void main() {
       expect(LocalRules.defaultName(['An', 'Bình']), 'Người chơi 1');
     });
 
+    test('needs 2–8 players', () {
+      expect(LocalRules.minPlayers, 2);
+      expect(LocalRules.maxPlayers, 8);
+    });
+
     test('validation: empty, duplicate (case-insensitive, trimmed), ok', () {
       expect(LocalRules.validateName(['  '], 0), 'Nhập tên');
       expect(LocalRules.validateName(['An', ' an '], 1), 'Tên này đã có');
@@ -50,17 +54,6 @@ void main() {
         game.dismiss();
       }
       expect(order, ['An', 'Bình', 'Chi', 'An', 'Bình', 'Chi', 'An']);
-    });
-
-    test('one player always gets the turn back', () {
-      final game = LocalGame(names: ['An']);
-      expect(game.solo, isTrue);
-      for (var i = 0; i < 5; i++) {
-        expect(game.current.name, 'An');
-        game.spin();
-        game.reveal();
-        game.dismiss();
-      }
     });
 
     test('phases only move forward; stray calls are ignored', () {
@@ -85,14 +78,11 @@ void main() {
       expect(game.current.name, 'Bình');
     });
 
-    test('result is a segment of the wheel, solo text only for one player', () {
-      final solo = LocalGame(names: ['An'], random: SeqRandom([1]))..spin();
-      expect(solo.segmentIndex, 1);
-      expect(solo.challenge, localWheel[1].soloText);
-
-      final group = LocalGame(names: ['An', 'Bình'], random: SeqRandom([1]))
+    test('result text is the server wheel text', () {
+      final game = LocalGame(names: ['An', 'Bình'], random: SeqRandom([1]))
         ..spin();
-      expect(group.challenge, localWheel[1].groupText);
+      expect(game.segmentIndex, 1);
+      expect(game.challenge, 'Chọn một người uống 1 ngụm nhỏ');
     });
 
     test('every segment can come up and spin ids count up', () {

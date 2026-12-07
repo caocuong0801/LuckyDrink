@@ -35,68 +35,28 @@ void main() {
     );
   });
 
-  test('2–8 player text matches the server character for character', () {
+  test('text matches the server character for character', () {
     for (var i = 0; i < serverWheel.length; i++) {
       expect(
-        localWheel[i].groupText,
+        localWheel[i].challenge,
         serverWheel[i].challenge,
         reason: 'segment ${serverWheel[i].id}',
       );
     }
   });
 
-  test('2–8 player text is in Unicode NFC (no combining marks)', () {
+  test('text is in Unicode NFC (no combining marks)', () {
     final combining = RegExp(r'[̀-ͯ]');
     for (final s in localWheel) {
-      expect(combining.hasMatch(s.groupText), isFalse, reason: s.id);
-      expect(combining.hasMatch(s.soloText), isFalse, reason: s.id);
+      expect(combining.hasMatch(s.challenge), isFalse, reason: s.id);
     }
   });
 
-  test('solo text only needs ids the server has; still 12 segments', () {
-    final serverIds = serverWheel.map((s) => s.id).toSet();
-    final solo = localWheelSegments(solo: true);
-    expect(solo, hasLength(12));
-    for (final s in solo) {
-      expect(serverIds, contains(s.id));
-      expect(s.challenge, isNotEmpty);
+  test('widget wheel carries the server segments unchanged', () {
+    expect(localWheelSegments, hasLength(12));
+    for (var i = 0; i < serverWheel.length; i++) {
+      expect(localWheelSegments[i].id, serverWheel[i].id);
+      expect(localWheelSegments[i].challenge, serverWheel[i].challenge);
     }
-  });
-
-  test('exactly the 7 group-only segments are reworded for one player', () {
-    final reworded = {
-      for (final s in localWheel)
-        if (s.soloText != s.groupText) s.id,
-    };
-    expect(reworded, {
-      'choose_sip',
-      'table_sip',
-      'switch_seats',
-      'praise_someone',
-      'animal_imitation',
-      'group_photo_pose',
-      'skip_challenge',
-    });
-  });
-
-  test('no solo text asks for other people', () {
-    const groupWords = [
-      'cả bàn',
-      'một người',
-      'người bên phải',
-      'ảnh nhóm',
-      'chọn một',
-    ];
-    for (final s in localWheel) {
-      final text = s.soloText.toLowerCase();
-      for (final w in groupWords) {
-        expect(text.contains(w), isFalse, reason: '${s.id}: "$w"');
-      }
-    }
-  });
-
-  test('solo wheel labels only override ids that exist', () {
-    final ids = localWheel.map((s) => s.id).toSet();
-    expect(ids.containsAll(soloWheelLabels.keys), isTrue);
   });
 }
