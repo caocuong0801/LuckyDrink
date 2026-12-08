@@ -103,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'LuckyDrink',
+                    'Quay Là Dzô',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 38,

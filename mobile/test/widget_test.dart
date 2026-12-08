@@ -19,7 +19,7 @@ class Rig {
   FakeTransport get server => transports.last;
 
   static Future<Rig> start(WidgetTester tester, {required String me}) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({Settings.ageGateKey: true});
     final prefs = await SharedPreferences.getInstance();
     final rig = Rig()..me = me;
     final client = RoomClient(

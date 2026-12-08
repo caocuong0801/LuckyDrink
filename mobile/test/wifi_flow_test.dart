@@ -67,7 +67,7 @@ Future<void> settle(
 }
 
 Future<Settings> settings() async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({Settings.ageGateKey: true});
   return Settings(await SharedPreferences.getInstance());
 }
 

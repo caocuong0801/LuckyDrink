@@ -19,7 +19,7 @@ class Rig {
   int connectAttempts = 0;
 
   static Future<Rig> start(WidgetTester tester, {Session? savedSession}) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({Settings.ageGateKey: true});
     final prefs = await SharedPreferences.getInstance();
     final rig = Rig();
     final client = RoomClient(
