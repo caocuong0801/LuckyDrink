@@ -22,6 +22,7 @@ class Settings {
 
   static const _nameKey = 'display_name';
   static const _urlKey = 'server_url';
+  static const ageGateKey = 'age_gate_accepted';
 
   String get displayName => _prefs.getString(_nameKey) ?? '';
   set displayName(String value) => _prefs.setString(_nameKey, value);
@@ -31,6 +32,10 @@ class Settings {
   String get serverUrl => _prefs.getString(_urlKey) ?? defaultServerUrl();
   set serverUrl(String value) => _prefs.setString(_urlKey, value);
   void resetServerUrl() => _prefs.remove(_urlKey);
+
+  /// True once the player confirmed they are 18+ on the first-launch notice.
+  bool get ageGateAccepted => _prefs.getBool(ageGateKey) ?? false;
+  Future<bool> acceptAgeGate() => _prefs.setBool(ageGateKey, true);
 }
 
 class PrefsCredentialsStore implements CredentialsStore {

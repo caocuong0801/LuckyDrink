@@ -1,4 +1,4 @@
-package dev.luckydrink.luckydrink
+package vn.dzoquay.app
 
 import io.flutter.embedding.android.FlutterActivity
 

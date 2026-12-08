@@ -4,6 +4,7 @@ import 'config/features.dart';
 import 'net/protocol.dart';
 import 'net/room_client.dart';
 import 'state/app_controller.dart';
+import 'ui/age_gate_screen.dart';
 import 'ui/game_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/lobby_screen.dart';
@@ -21,7 +22,7 @@ class LuckyDrinkApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'LuckyDrink',
+      title: 'Quay Là Dzô',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       home: AppRoot(controller: controller, showOnline: showOnline),
@@ -44,6 +45,7 @@ class AppRoot extends StatefulWidget {
 
 class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   int _shownNotice = 0;
+  late bool _ageAccepted = widget.controller.settings.ageGateAccepted;
 
   @override
   void initState() {
@@ -75,6 +77,14 @@ class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (!_ageAccepted) {
+      return AgeGateScreen(
+        onAccept: () {
+          widget.controller.settings.acceptAgeGate();
+          setState(() => _ageAccepted = true);
+        },
+      );
+    }
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
