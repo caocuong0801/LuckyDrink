@@ -236,12 +236,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(k('player_strip'), findsOneWidget);
-    // Segments 1..4 are: nửa ly, 2 ly, bên trái, bên phải.
+    // Segments 1..4 are: một nửa, gấp đôi, bên trái, bên phải.
     final expectedSeq = [
-      ('An', 'An uống nửa ly'),
-      ('Bình', 'Bình uống 2 ly'),
-      ('Chi', 'Bình uống'),
-      ('An', 'Bình uống'),
+      ('An', 'An nhận thưởng một nửa'),
+      ('Bình', 'Bình nhận thưởng gấp đôi'),
+      ('Chi', 'Người bên trái nhận thưởng'),
+      ('An', 'Người bên phải nhận thưởng'),
     ];
     for (final (name, title) in expectedSeq) {
       expect(find.text('Lượt của $name'), findsOneWidget);

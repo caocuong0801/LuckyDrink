@@ -286,7 +286,7 @@ const hostUnreachable = 'HOST_UNREACHABLE';
 
 const localNetworkDeniedText =
     'Chưa cho phép tìm thiết bị trong mạng nội bộ. '
-    'Bật trong Cài đặt > LuckyDrink rồi thử lại.';
+    'Bật trong Cài đặt > Quay Là Dzô rồi thử lại.';
 const hostUnreachableText =
     'Không kết nối được tới chủ phòng. Kiểm tra hai máy cùng Wi-Fi hoặc cùng '
     'hotspot của chủ phòng, tắt dữ liệu di động rồi thử lại. Nếu Wi-Fi chặn '

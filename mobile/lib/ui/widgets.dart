@@ -85,7 +85,7 @@ class ResponsibleNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Text(
-    'Chơi có chừng mực — đổi mọi thử thách uống thành nước hoặc bỏ qua bất cứ lúc nào.',
+    '18+ · Chơi có chừng mực — đổi phần thưởng thành nước lọc hoặc thử thách, hoặc bỏ qua bất cứ lúc nào.',
     textAlign: TextAlign.center,
     style: TextStyle(color: Palette.muted, fontSize: 13, height: 1.3),
   );

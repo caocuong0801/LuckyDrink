@@ -82,7 +82,7 @@ void main() {
       final game = LocalGame(names: ['An', 'Bình'], random: SeqRandom([3]))
         ..spin();
       expect(game.segmentIndex, 3);
-      expect(game.challenge, 'Bên trái uống');
+      expect(game.challenge, 'Bên trái nhận thưởng');
     });
 
     test('every segment can come up and spin ids count up', () {

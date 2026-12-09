@@ -112,13 +112,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const Text(
-                    'Quay vòng may rủi cùng hội bạn',
+                    'Quay vòng thử thách cùng hội bạn',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Palette.muted, fontSize: 16),
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Đã uống rượu bia – Không lái xe',
+                    '18+ · Đã uống đồ có cồn thì không lái xe',
                     key: ValueKey('drink_drive_note'),
                     textAlign: TextAlign.center,
                     style: TextStyle(

@@ -245,7 +245,7 @@ void main() {
       await tester.pump();
       expect(
         find.text(
-          'Mã này không phải phòng LuckyDrink. Quét lại mã trên màn hình chủ phòng.',
+          'Mã này không phải phòng Quay Là Dzô. Quét lại mã trên màn hình chủ phòng.',
         ),
         findsOneWidget,
       );

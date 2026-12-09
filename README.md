@@ -197,8 +197,8 @@ cargo build
 
 ## The wheel (8 drink segments)
 
-All three modes (Chơi 1 máy, Chơi chung Wi-Fi, online) share one wheel: Uống 1 ly, Uống nửa ly, Uống 2 ly, Bên trái uống, Bên phải uống, Chỉ định người uống, Tất cả cùng uống, Qua lượt. Each segment has its own colour and icon (`lib/ui/wheel.dart`, icons in `mobile/assets/wheel/icons/`, hand-drawn, see `mobile/assets/wheel/CREDITS.md`).
+All three modes (Chơi 1 máy, Chơi chung Wi-Fi, online) share one wheel: Nhận thưởng, Thưởng một nửa, Thưởng gấp đôi, Bên trái nhận thưởng, Bên phải nhận thưởng, Chỉ định người nhận, Cả bàn cùng thưởng, Qua lượt. "Thưởng" is whatever the table agrees on (a glass of water or tea, or a fun challenge); the internal segment ids (`drink_1`, `left_drinks`, ...) are unchanged. Each segment has its own colour and icon (`lib/ui/wheel.dart`, icons in `mobile/assets/wheel/icons/`, hand-drawn, see `mobile/assets/wheel/CREDITS.md`).
 
 - The server only sends the segment (`segment_id`); the popup text is built on every device by `lib/ui/result_text.dart` from the segment and the player list. "Bên trái" is the player who joined right before the spinner, "bên phải" the one right after (wrapping, offline players included; with 2 players both are the same person). "Qua lượt" names the player who really plays next (offline players are skipped, like the server's turn advance).
-- The Lobby reminds everyone to sit in the list order, and Home shows "Đã uống rượu bia – Không lái xe".
+- The Lobby reminds everyone to sit in the list order, and Home shows "18+ · Đã uống đồ có cồn thì không lái xe".
 - Keep `src/room.rs` `WHEEL`, `lib/local/local_wheel.dart` and `test/fixtures/server_frames.jsonl` identical; `test/local_wheel_test.dart` fails if they drift.

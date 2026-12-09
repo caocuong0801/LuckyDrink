@@ -9,7 +9,7 @@ class ResultText {
   /// Small line above the title: "{Q} quay được".
   final String kicker;
 
-  /// Big bold line, for example "Bình uống nửa ly".
+  /// Big bold line, for example "Bình nhận thưởng một nửa".
   final String title;
 
   /// Smaller line under the title, or null.
@@ -56,32 +56,40 @@ ResultText resultTextFor({
 
   switch (segmentId) {
     case 'drink_1':
-      return ResultText(kicker: kicker, title: '$q uống 1 ly');
+      return ResultText(kicker: kicker, title: '$q nhận thưởng');
     case 'drink_half':
-      return ResultText(kicker: kicker, title: '$q uống nửa ly');
+      return ResultText(kicker: kicker, title: '$q nhận thưởng một nửa');
     case 'drink_2':
-      return ResultText(kicker: kicker, title: '$q uống 2 ly');
+      return ResultText(kicker: kicker, title: '$q nhận thưởng gấp đôi');
     case 'left_drinks' when known:
       return ResultText(
         kicker: kicker,
-        title: '${leftOf(players, index).name} uống',
+        title: 'Người bên trái nhận thưởng',
         subtitle: 'Người ngồi bên trái\n$q',
       );
     case 'right_drinks' when known:
       return ResultText(
         kicker: kicker,
-        title: '${rightOf(players, index).name} uống',
+        title: 'Người bên phải nhận thưởng',
         subtitle: 'Người ngồi bên phải\n$q',
       );
     case 'choose_drinker':
-      return ResultText(kicker: kicker, title: '$q chọn một người uống');
+      return ResultText(
+        kicker: kicker,
+        title: '$q chọn 1 người',
+        subtitle: 'Người được chọn nhận thưởng',
+      );
     case 'all_drink':
-      return ResultText(kicker: kicker, title: 'Cả bàn cùng uống');
+      return ResultText(
+        kicker: kicker,
+        title: 'Cả bàn cùng nhận thưởng',
+        subtitle: 'Mỗi người nhận một phần thưởng',
+      );
     case 'skip_turn':
       final next = known ? nextTurnAfter(players, index) : null;
       return ResultText(
         kicker: kicker,
-        title: 'Không ai uống',
+        title: 'Không ai nhận thưởng',
         subtitle: next == null
             ? 'Lượt chuyển sang người kế tiếp'
             : 'Lượt chuyển sang ${next.name}',
