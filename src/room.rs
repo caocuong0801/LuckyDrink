@@ -103,31 +103,31 @@ pub const WHEEL_SIZE: usize = 8;
 const WHEEL: [Segment; WHEEL_SIZE] = [
     Segment {
         id: "drink_1",
-        challenge: "Uống 1 ly",
+        challenge: "Nhận thưởng",
     },
     Segment {
         id: "drink_half",
-        challenge: "Uống nửa ly",
+        challenge: "Thưởng một nửa",
     },
     Segment {
         id: "drink_2",
-        challenge: "Uống 2 ly",
+        challenge: "Thưởng gấp đôi",
     },
     Segment {
         id: "left_drinks",
-        challenge: "Bên trái uống",
+        challenge: "Bên trái nhận thưởng",
     },
     Segment {
         id: "right_drinks",
-        challenge: "Bên phải uống",
+        challenge: "Bên phải nhận thưởng",
     },
     Segment {
         id: "choose_drinker",
-        challenge: "Chỉ định người uống",
+        challenge: "Chỉ định người nhận",
     },
     Segment {
         id: "all_drink",
-        challenge: "Tất cả cùng uống",
+        challenge: "Cả bàn cùng thưởng",
     },
     Segment {
         id: "skip_turn",

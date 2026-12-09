@@ -57,13 +57,13 @@ class _AgeGateScreenState extends State<AgeGateScreen> {
                     ),
                     SizedBox(height: 12),
                     Text(
-                      'Mọi lượt uống đều có thể đổi sang nước lọc hoặc thử '
-                      'thách thay thế — không ép buộc ai sử dụng đồ uống có cồn.',
+                      'Phần thưởng do cả bàn tự chọn: ly nước, ly trà hoặc một thử '
+                      'thách vui. Không ai bị ép — bạn có thể đổi hoặc bỏ qua bất cứ lúc nào.',
                       style: _body,
                     ),
                     SizedBox(height: 12),
                     Text(
-                      'Đã uống rượu bia – Không lái xe. Chơi vui, văn minh và '
+                      'Đã uống đồ có cồn thì không lái xe. Chơi vui, văn minh và '
                       'tôn trọng giới hạn của bạn bè.',
                       style: _body,
                     ),

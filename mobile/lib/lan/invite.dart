@@ -23,7 +23,7 @@ class InviteException implements Exception {
 
   /// Vietnamese text for the player, as decided by the Game Designer.
   String get message => switch (problem) {
-    InviteProblem.notLuckyDrink => 'Mã này không phải phòng LuckyDrink. Quét lại mã trên màn hình chủ phòng.',
+    InviteProblem.notLuckyDrink => 'Mã này không phải phòng Quay Là Dzô. Quét lại mã trên màn hình chủ phòng.',
     InviteProblem.badAddress =>
       'Địa chỉ chưa đúng. Nhập dạng 192.168.1.23 hoặc 192.168.1.23:47391, '
           'đúng như trên màn hình chủ phòng.',

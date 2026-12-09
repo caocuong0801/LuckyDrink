@@ -62,31 +62,35 @@ void main() {
   group('popup wording', () {
     final players = _players(['An', 'Bình', 'Chi']);
 
-    test('own drinks', () {
-      expect(_text('drink_1', 'p2', players).title, 'Bình uống 1 ly');
-      expect(_text('drink_half', 'p2', players).title, 'Bình uống nửa ly');
-      expect(_text('drink_2', 'p2', players).title, 'Bình uống 2 ly');
+    test('own rewards', () {
+      expect(_text('drink_1', 'p2', players).title, 'Bình nhận thưởng');
+      expect(_text('drink_half', 'p2', players).title, 'Bình nhận thưởng một nửa');
+      expect(_text('drink_2', 'p2', players).title, 'Bình nhận thưởng gấp đôi');
       expect(_text('drink_1', 'p2', players).kicker, 'Bình quay được');
       expect(_text('drink_1', 'p2', players).subtitle, isNull);
     });
 
-    test('left and right name the real neighbour', () {
+    test('left and right keep the fixed wording, no neighbour name', () {
       final left = _text('left_drinks', 'p2', players);
-      expect(left.title, 'An uống');
+      expect(left.title, 'Người bên trái nhận thưởng');
       expect(left.subtitle, 'Người ngồi bên trái\nBình');
       final right = _text('right_drinks', 'p3', players);
-      expect(right.title, 'An uống');
+      expect(right.title, 'Người bên phải nhận thưởng');
       expect(right.subtitle, 'Người ngồi bên phải\nChi');
     });
 
     test('choose, all, skip', () {
       expect(
         _text('choose_drinker', 'p1', players).title,
-        'An chọn một người uống',
+        'An chọn 1 người',
       );
-      expect(_text('all_drink', 'p1', players).title, 'Cả bàn cùng uống');
+      expect(
+        _text('choose_drinker', 'p1', players).subtitle,
+        'Người được chọn nhận thưởng',
+      );
+      expect(_text('all_drink', 'p1', players).title, 'Cả bàn cùng nhận thưởng');
       final skip = _text('skip_turn', 'p1', players);
-      expect(skip.title, 'Không ai uống');
+      expect(skip.title, 'Không ai nhận thưởng');
       expect(skip.subtitle, 'Lượt chuyển sang Bình');
     });
 
@@ -110,8 +114,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: ResultOverlay(
-          spinnerName: 'An',
-          text: _text('left_drinks', 'p1', players),
+          spinnerName: long,
+          text: _text('choose_drinker', 'p2', players),
           canDismiss: false,
           onDismiss: () {},
           reduceMotion: true,
@@ -119,8 +123,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('An quay được'), findsOneWidget);
-    expect(find.text('$long uống'), findsOneWidget);
+    expect(find.text('$long quay được'), findsOneWidget);
+    expect(find.text('$long chọn 1 người'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

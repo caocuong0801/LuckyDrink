@@ -134,13 +134,13 @@ fn wheel_has_the_eight_drink_segments_in_order() {
     assert_eq!(
         got,
         [
-            ("drink_1", "Uống 1 ly"),
-            ("drink_half", "Uống nửa ly"),
-            ("drink_2", "Uống 2 ly"),
-            ("left_drinks", "Bên trái uống"),
-            ("right_drinks", "Bên phải uống"),
-            ("choose_drinker", "Chỉ định người uống"),
-            ("all_drink", "Tất cả cùng uống"),
+            ("drink_1", "Nhận thưởng"),
+            ("drink_half", "Thưởng một nửa"),
+            ("drink_2", "Thưởng gấp đôi"),
+            ("left_drinks", "Bên trái nhận thưởng"),
+            ("right_drinks", "Bên phải nhận thưởng"),
+            ("choose_drinker", "Chỉ định người nhận"),
+            ("all_drink", "Cả bàn cùng thưởng"),
             ("skip_turn", "Qua lượt"),
         ]
     );

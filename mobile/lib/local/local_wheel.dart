@@ -15,13 +15,13 @@ class LocalSegment {
 }
 
 const localWheel = <LocalSegment>[
-  LocalSegment('drink_1', 'Uống 1 ly'),
-  LocalSegment('drink_half', 'Uống nửa ly'),
-  LocalSegment('drink_2', 'Uống 2 ly'),
-  LocalSegment('left_drinks', 'Bên trái uống'),
-  LocalSegment('right_drinks', 'Bên phải uống'),
-  LocalSegment('choose_drinker', 'Chỉ định người uống'),
-  LocalSegment('all_drink', 'Tất cả cùng uống'),
+  LocalSegment('drink_1', 'Nhận thưởng'),
+  LocalSegment('drink_half', 'Thưởng một nửa'),
+  LocalSegment('drink_2', 'Thưởng gấp đôi'),
+  LocalSegment('left_drinks', 'Bên trái nhận thưởng'),
+  LocalSegment('right_drinks', 'Bên phải nhận thưởng'),
+  LocalSegment('choose_drinker', 'Chỉ định người nhận'),
+  LocalSegment('all_drink', 'Cả bàn cùng thưởng'),
   LocalSegment('skip_turn', 'Qua lượt'),
 ];
 

@@ -18,30 +18,30 @@ class WheelStyle {
 }
 
 const wheelStyles = <String, WheelStyle>{
-  'drink_1': WheelStyle('Uống 1 ly', Color(0xFFFF7A1A), 'slot_1_uong_1_ly'),
+  'drink_1': WheelStyle('Nhận\nthưởng', Color(0xFFFF7A1A), 'slot_1_uong_1_ly'),
   'drink_half': WheelStyle(
-    'Uống\nnửa ly',
+    'Thưởng\nmột nửa',
     Color(0xFFFFD60A),
     'slot_2_uong_nua_ly',
   ),
-  'drink_2': WheelStyle('Uống 2 ly', Color(0xFFFF5470), 'slot_3_uong_2_ly'),
+  'drink_2': WheelStyle('Thưởng\ngấp đôi', Color(0xFFFF5470), 'slot_3_uong_2_ly'),
   'left_drinks': WheelStyle(
-    'Bên trái\nuống',
+    'Bên trái\nnhận thưởng',
     Color(0xFF2EC4B6),
     'slot_4_ben_trai_uong',
   ),
   'right_drinks': WheelStyle(
-    'Bên phải\nuống',
+    'Bên phải\nnhận thưởng',
     Color(0xFF4D8BFF),
     'slot_5_ben_phai_uong',
   ),
   'choose_drinker': WheelStyle(
-    'Chỉ định\nngười uống',
+    'Chỉ định\nngười nhận',
     Color(0xFF3DDC84),
     'slot_6_chi_dinh_nguoi_uong',
   ),
   'all_drink': WheelStyle(
-    'Tất cả\ncùng uống',
+    'Cả bàn\ncùng thưởng',
     Color(0xFFF15BB5),
     'slot_7_tat_ca_cung_uong',
   ),
