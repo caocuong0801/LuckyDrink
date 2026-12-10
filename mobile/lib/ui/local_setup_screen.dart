@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ad_banner.dart';
 import '../local/local_game.dart';
 import 'local_game_screen.dart';
 import 'theme.dart';
@@ -94,6 +95,7 @@ class _LocalSetupScreenState extends State<LocalSetupScreen> {
   Widget build(BuildContext context) {
     final full = _rows.length >= LocalRules.maxPlayers;
     return Scaffold(
+      bottomNavigationBar: const AdBanner(),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -175,7 +177,8 @@ class _LocalSetupScreenState extends State<LocalSetupScreen> {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  // >= 24dp between "Bắt đầu" and the banner below.
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                   child: FilledButton(
                     key: const ValueKey('local_start'),
                     onPressed: _start,
