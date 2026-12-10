@@ -12,6 +12,8 @@ Bộ asset Play Store và icon launcher Android cho bản 1.0. Phong cách: Flat
 | `src/ic_launcher_foreground.svg` | 108dp | Lớp trước của adaptive icon (nội dung nằm trong vòng tròn an toàn 66dp) |
 | `src/ic_launcher_legacy.svg` | 48dp | Icon cho Android < 8.0 |
 | `../android/app/src/main/res/mipmap-*/ic_launcher*.png`, `mipmap-anydpi-v26/ic_launcher.xml` | mdpi → xxxhdpi | Icon launcher trong app (nền `#10172A` ở `values/ic_launcher_background.xml`) |
+| `../android/app/src/main/res/mipmap-*/ic_launcher_round.png`, `mipmap-anydpi-v26/ic_launcher_round.xml` | mdpi → xxxhdpi | Icon tròn (`roundIcon`); PNG legacy cắt tròn từ `ic_launcher.png` (CKH-32) |
+| `../android/app/src/main/res/values-v31/styles.xml`, `values-night-v31/`, `drawable*/launch_background.xml` | — | Splash: Android 12+ dùng `windowSplashScreenAnimatedIcon` (lớp trước adaptive icon) trên nền `#10172A`; < 12 dùng `launch_background` cùng nền + icon (CKH-32) |
 
 Ảnh chụp màn hình Play Store không để trong repo (đính kèm trên issue CKH-23), vì phải chụp lại mỗi khi UI đổi.
 
