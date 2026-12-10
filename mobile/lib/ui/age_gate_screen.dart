@@ -1,13 +1,22 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
 
 /// First-launch 18+ / responsible-play notice. Text is the Game Designer's
 /// draft from CKH-21 (to be reworded to "thưởng" by CKH-25).
 class AgeGateScreen extends StatefulWidget {
-  const AgeGateScreen({super.key, required this.onAccept, this.onExit});
+  const AgeGateScreen({
+    super.key,
+    required this.onAccept,
+    this.onExit,
+    this.onOpenPolicy,
+  });
   final VoidCallback onAccept;
+
+  /// Defaults to opening [privacyPolicyUrl] in the browser.
+  final VoidCallback? onOpenPolicy;
 
   /// Defaults to closing the app.
   final VoidCallback? onExit;
@@ -18,6 +27,13 @@ class AgeGateScreen extends StatefulWidget {
 
 class _AgeGateScreenState extends State<AgeGateScreen> {
   bool _underage = false;
+
+  void _openPolicy() =>
+      (widget.onOpenPolicy ??
+      () => launchUrl(
+        Uri.parse(privacyPolicyUrl),
+        mode: LaunchMode.externalApplication,
+      ))();
 
   void _exit() => (widget.onExit ?? () => SystemNavigator.pop())();
 
@@ -87,6 +103,18 @@ class _AgeGateScreenState extends State<AgeGateScreen> {
                       onPressed: () => setState(() => _underage = true),
                       child: const Text('Chưa đủ 18 tuổi (Thoát)'),
                     ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'App có quảng cáo của Google.',
+                      key: ValueKey('age_gate_ads_note'),
+                      textAlign: TextAlign.center,
+                      style: _body,
+                    ),
+                    TextButton(
+                      key: const ValueKey('age_gate_privacy'),
+                      onPressed: _openPolicy,
+                      child: const Text('Xem Chính sách quyền riêng tư'),
+                    ),
                   ] else
                     FilledButton(
                       key: const ValueKey('age_gate_exit'),
@@ -102,5 +130,7 @@ class _AgeGateScreenState extends State<AgeGateScreen> {
     );
   }
 }
+
+const privacyPolicyUrl = 'https://caocuong0801.github.io/LuckyDrink/privacy/';
 
 const _body = TextStyle(color: Palette.text, fontSize: 16, height: 1.4);

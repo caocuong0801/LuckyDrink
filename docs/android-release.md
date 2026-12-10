@@ -27,9 +27,21 @@ storeFile=/absolute/path/to/quayladzo-upload.jks
 
 ```bash
 cd mobile
-flutter build appbundle --release
+ORG_GRADLE_PROJECT_admobAppId='ca-app-pub-8138776082051809~6962724398' \
+flutter build appbundle --release \
+  --dart-define=ADMOB_BANNER_ID='ca-app-pub-8138776082051809/6079732612'
 # -> build/app/outputs/bundle/release/app-release.aab
 ```
+
+AdMob banner (CKH-30): debug/emulator builds default to Google's **test** ids
+(App ID `ca-app-pub-3940256099942544~3347511713`, banner
+`ca-app-pub-3940256099942544/9214589741`) - never click real ads on a dev
+device. The Play upload build MUST pass the real ids as above (App ID via the
+`admobAppId` Gradle property / env var, banner via `--dart-define`); a release
+built without them ships Google's test ads. Banners appear only in the lobby
+(Wi-Fi/online) and the one-device player setup; the build adds the
+`com.google.android.gms.permission.AD_ID` permission automatically. Disable ads
+with `--dart-define=ADS_ENABLED=false`.
 
 A release build without `key.properties` fails with a clear error instead of
 falling back to the debug key.

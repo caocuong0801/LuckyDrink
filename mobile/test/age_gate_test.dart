@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:luckydrink/ads/ad_banner.dart';
 import 'package:luckydrink/net/credentials.dart';
+import 'package:luckydrink/ui/age_gate_screen.dart';
 import 'package:luckydrink/net/room_client.dart';
 import 'package:luckydrink/app.dart';
 import 'package:luckydrink/state/app_controller.dart';
@@ -52,5 +54,33 @@ void main() {
     expect(find.byKey(const ValueKey('age_gate_underage')), findsOneWidget);
     expect(find.byKey(const ValueKey('age_gate_accept')), findsNothing);
     expect(c.settings.ageGateAccepted, isFalse);
+  });
+
+  testWidgets('18+ notice mentions Google ads and opens the privacy policy', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AgeGateScreen(onAccept: () {}, onOpenPolicy: () => opened++),
+      ),
+    );
+    expect(find.byKey(const ValueKey('age_gate_ads_note')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('age_gate_privacy')));
+    await tester.tap(find.byKey(const ValueKey('age_gate_privacy')));
+    expect(opened, 1);
+    expect(
+      privacyPolicyUrl,
+      'https://caocuong0801.github.io/LuckyDrink/privacy/',
+    );
+  });
+
+  testWidgets('AdBanner renders nothing when ads are off (host/tests)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(bottomNavigationBar: AdBanner())),
+    );
+    expect(find.byKey(const ValueKey('ad_banner_slot')), findsNothing);
   });
 }

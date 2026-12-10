@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ads/ad_banner.dart';
 import '../net/protocol.dart';
 import '../net/room_client.dart';
 import '../state/app_controller.dart';
@@ -67,6 +68,7 @@ class LobbyScreen extends StatelessWidget {
             ),
           ],
         ),
+        bottomNavigationBar: const AdBanner(),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
