@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Quay Là Dzô — Play Store icon. Original artwork for LuckyDrink (CKH-23). -->
+  <rect width="512" height="512" fill="#10172A"/>
+  <path d="M256 286 L180.99 104.92 A196 196 0 0 1 331.01 104.92 Z" fill="#FF7A1A" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L331.01 104.92 A196 196 0 0 1 437.08 210.99 Z" fill="#FFD60A" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L437.08 210.99 A196 196 0 0 1 437.08 361.01 Z" fill="#FF5470" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L437.08 361.01 A196 196 0 0 1 331.01 467.08 Z" fill="#2EC4B6" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L331.01 467.08 A196 196 0 0 1 180.99 467.08 Z" fill="#4D8BFF" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L180.99 467.08 A196 196 0 0 1 74.92 361.01 Z" fill="#3DDC84" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L74.92 361.01 A196 196 0 0 1 74.92 210.99 Z" fill="#F15BB5" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M256 286 L74.92 210.99 A196 196 0 0 1 180.99 104.92 Z" fill="#A8E063" stroke="#10172A" stroke-width="5.5" stroke-linejoin="round"/>
+  <circle cx="256" cy="286" r="187.2" fill="none" stroke="#C8F05A" stroke-width="17.6"/>
+  <circle cx="256" cy="286" r="196" fill="none" stroke="#10172A" stroke-width="4.4"/>
+  <circle cx="256" cy="286" r="25.48" fill="#F7F9FC" stroke="#10172A" stroke-width="8.8"/>
+  <path d="M218 40 L294 40 L256 132 Z" fill="#FF6B6B" stroke="#F7F9FC" stroke-width="6.6" stroke-linejoin="round"/>
+</svg>

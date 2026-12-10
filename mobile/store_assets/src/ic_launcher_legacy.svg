@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 48 48">
+  <!-- Quay Là Dzô — legacy launcher icon (48dp). CKH-23. -->
+  <rect width="48" height="48" rx="6" fill="#10172A"/>
+  <path d="M24 25.6 L17.26 9.34 A17.6 17.6 0 0 1 30.74 9.34 Z" fill="#FF7A1A" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L30.74 9.34 A17.6 17.6 0 0 1 40.26 18.86 Z" fill="#FFD60A" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L40.26 18.86 A17.6 17.6 0 0 1 40.26 32.34 Z" fill="#FF5470" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L40.26 32.34 A17.6 17.6 0 0 1 30.74 41.86 Z" fill="#2EC4B6" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L30.74 41.86 A17.6 17.6 0 0 1 17.26 41.86 Z" fill="#4D8BFF" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L17.26 41.86 A17.6 17.6 0 0 1 7.74 32.34 Z" fill="#3DDC84" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L7.74 32.34 A17.6 17.6 0 0 1 7.74 18.86 Z" fill="#F15BB5" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <path d="M24 25.6 L7.74 18.86 A17.6 17.6 0 0 1 17.26 9.34 Z" fill="#A8E063" stroke="#10172A" stroke-width="1.05" stroke-linejoin="round"/>
+  <circle cx="24" cy="25.6" r="15.92" fill="none" stroke="#C8F05A" stroke-width="3.36"/>
+  <circle cx="24" cy="25.6" r="17.6" fill="none" stroke="#10172A" stroke-width="0.84"/>
+  <circle cx="24" cy="25.6" r="2.29" fill="#F7F9FC" stroke="#10172A" stroke-width="1.68"/>
+  <path d="M20.25 4.6 L27.75 4.6 L24 13.6 Z" fill="#FF6B6B" stroke="#F7F9FC" stroke-width="1.26" stroke-linejoin="round"/>
+</svg>
