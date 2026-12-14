@@ -1,1 +1,5 @@
 #include "Generated.xcconfig"
+// AdMob App ID: Google public TEST id. Override with the real id in the
+// git-ignored Local.xcconfig (see docs/ios-release.md), never commit it.
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+#include? "Local.xcconfig"
