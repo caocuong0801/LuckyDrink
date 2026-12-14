@@ -9,7 +9,7 @@ import 'ad_config.dart';
 ///   above it moves when the ad arrives.
 /// - A failed load (offline, no fill) just leaves the slot empty.
 /// - Hidden while the keyboard is open.
-/// - Renders nothing when ads are disabled (non-Android, tests, ADS_ENABLED=false).
+/// - Renders nothing when ads are disabled (unsupported platform, tests, ADS_ENABLED=false).
 class AdBanner extends StatefulWidget {
   const AdBanner({super.key});
 
@@ -38,7 +38,7 @@ class _AdBannerState extends State<AdBanner> {
     final ad = BannerAd(
       adUnitId: AdConfig.bannerId,
       size: size,
-      request: const AdRequest(),
+      request: AdRequest(nonPersonalizedAds: AdConfig.nonPersonalizedAds),
       listener: BannerAdListener(
         onAdLoaded: (_) {
           if (mounted) setState(() => _loaded = true);
